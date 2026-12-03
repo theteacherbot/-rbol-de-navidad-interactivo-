@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#05070d">
+<title>Árbol de Navidad · Bolas de países</title>
+<style>
+/* ============================================================
+   BASE
+   ============================================================ */
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #05070d;
+}
+
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: #fff;
+  -webkit-tap-highlight-color: transparent;
+  background:
+    radial-gradient(1200px 700px at 50% 18%, #12233d 0%, #070b14 55%, #05070d 100%);
+}
+
+button { font-family: inherit; }
+
+/* ============================================================
+   ESCENARIO 9:16
+   - Escritorio: caja 9:16 centrada, lo más alta posible.
+   - Móvil vertical: ocupa toda la pantalla.
+   ============================================================ */
+#app {
+  position: relative;
+  width: min(calc(100vw - 24px), calc((100dvh - 24px) * 9 / 16));
+  height: min(calc(100dvh - 24px), calc((100vw - 24px) * 16 / 9));
+  overflow: hidden;
+  border-radius: 20px;
+  background: #0b1a2b;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .65);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  isolation: isolate;
+}
+
+@media (max-width: 760px) and (orientation: portrait) and (max-aspect-ratio: 3/4) {
+  #app {
+    width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+/* Fondos en dos capas para el fundido (fade) */
+.fondo {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-position: center center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  opacity: 0;
+  transition: opacity .55s ease;
+  pointer-events: none;
+  will-change: opacity;
+}
+.fondo.visible { opacity: 1; }
+
+/* Jingle Red estático fijo arriba */
+#staticJingleRed {
+  position: absolute;
+  top: var(--rg-top, 10px);
+  left: calc(50% + 30px);
+  transform: translateX(-50%);
+  z-index: 15;
+  max-width: min(250px, calc(var(--u, 5px) * 50));
+  opacity: 1;
+  transition: opacity .55s ease;
+  pointer-events: none;
+  will-change: opacity;
+}
+#staticJingleRed.fade-out { opacity: 0; }
+
+/* Tooltip */
+#tooltip {
+  position: absolute;
+  background-color: rgba(0, 0, 0, .7);
+  color: #fff;
+  padding: 8px 12px;
+  border-radius: 5px;
+  font-size: max(9px, calc(var(--u, 5px) * 1.8));
+  white-space: nowrap;
+  z-index: 50;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .3s ease, visibility .3s ease, transform .2s ease;
+  transform: translate(-50%, -100%); /* Posicionado arriba del elemento */
+}
+#tooltip.visible { opacity: 1; visibility: visible; }
+#tooltip { pointer-events: none; }
+
+/* Capa que contiene las bolas */
+#capaBolas {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+}
+
+/* Bolas: diámetro calculado en JS. aspect-ratio mantiene el círculo. */
+.bola {
+  position: absolute;
+  aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  cursor: pointer;
+  z-index: 20;
+  transition: transform .18s ease, filter .18s ease;
+  will-change: transform, filter;
+}
+.bola img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .55));
+}
+.bola.activa {
+  z-index: 26;
+  transform: translate(-50%, -50%) scale(1.14);
+  filter: brightness(1.16) drop-shadow(0 0 12px rgba(255, 232, 150, .95));
+}
+/* Bola de repuesto si falta la imagen del país */
+.bola.sin-imagen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 26%, rgba(255, 255, 255, .85) 0%, rgba(255, 255, 255, 0) 26%),
+    radial-gradient(circle at 38% 34%, #ff9a9a 0%, #d21f2c 48%, #7d0b13 100%);
+  box-shadow: inset -5px -7px 12px rgba(0, 0, 0, .35), 0 4px 8px rgba(0, 0, 0, .45);
+}
+.bola.sin-imagen img { display: none; }
+
+/* ============================================================
+   REPRODUCTOR DEL JINGLE
+   Solo contiene los controles ahora. El video se muestra aparte.
+   ============================================================ */
+#reproductor {
+  position: absolute;
+  left: var(--rp-x, 58.5%);
+  top: var(--rp-y, 27%);
+  /* Ajuste estético solicitado: 100 px por encima de la posición configurada. */
+  transform: translateY(-100px);
+  width: var(--rp-w, 37.5%);
+  height: var(--rp-h, 15%); /* Reducida altura para solo controles */
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u, 5px) * 1.4);
+  padding: calc(var(--u, 5px) * 2);
+  border-radius: calc(var(--u, 5px) * 3);
+  background:
+    linear-gradient(160deg, rgba(30, 54, 92, .82) 0%, rgba(6, 16, 32, .92) 100%);
+  border: 1px solid rgba(255, 255, 255, .24);
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, .45),
+    inset 0 1px 0 rgba(255, 255, 255, .18);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: #fff;
+  touch-action: manipulation;
+}
+#reproductor .rp-cabecera {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: calc(var(--u, 5px) * 2.6);
+  font-size: max(9px, calc(var(--u, 5px) * 2.2));
+  line-height: 1;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, .72);
+  white-space: nowrap;
+  overflow: hidden;
+}
+#reproductor .rp-cabecera b {
+  color: #ffe6a8;
+  font-weight: 700;
+  letter-spacing: .04em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#reproductor .rp-controles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(var(--u, 5px) * 1.3);
+  flex: 0 0 auto;
+}
+#reproductor button {
+  min-height: max(44px, calc(var(--u, 5px) * 9));
+  padding: 0 4px;
+  border-radius: calc(var(--u, 5px) * 2);
+  font-size: max(11px, calc(var(--u, 5px) * 2.9));
+  font-weight: 800;
+  letter-spacing: .01em;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: transform .12s ease, filter .12s ease;
+  touch-action: manipulation;
+}
+#reproductor button:active { transform: scale(.96); }
+#btnPlay {
+  background: linear-gradient(180deg, #ffe08a 0%, #f3b53a 48%, #e39a1f 100%);
+  color: #2a1700;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .6);
+}
+#btnPlay:hover { filter: brightness(1.06); }
+#btnPause {
+  background: rgba(255, 255, 255, .14);
+  color: #fff;
+  border-color: rgba(255, 255, 255, .32);
+}
+#btnPause:hover { background: rgba(255, 255, 255, .22); }
+
+/* ============================================================
+   VIDEO JINGLE (ahora fuera del reproductor)
+   Se muestra arriba, sobre el fondo y bajo las bolas.
+   ============================================================ */
+#videoJingle {
+  position: absolute;
+  left: var(--vid-x, 30%);
+  top: var(--vid-y, 5%);
+  width: var(--vid-w, 40%);
+  height: auto; /* Altura ajustada por aspect-ratio (9:16) */
+  aspect-ratio: 9 / 16;
+  z-index: 25; /* Sobre fondos, bajo bolas */
+  display: block;
+  object-fit: cover;
+  object-position: center;
+  background: #000;
+  border-radius: calc(var(--u, 5px) * 2);
+  border: 1px solid rgba(255, 255, 255, .12);
+  box-shadow: 0 6px 16px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.1);
+  opacity: 0;
+  transition: opacity .55s ease;
+  will-change: opacity;
+  pointer-events: none;
+}
+#videoJingle.visible { opacity: 1; }
+
+/* ============================================================
+   TARJETA GLASSMORPHISM
+   Posición y tamaño configurables desde JS (CONFIG.TARJETA).
+   No recibe eventos: la detección depende solo de las bolas.
+   ============================================================ */
+
+/* ===== Efecto glassmorphism (código base obligatorio) ===== */
+.glass {
+  --glass-fondo: rgba(12, 42, 102, 0.34);
+  --glass-brillo: rgba(255, 255, 255, 0.16);
+  --glass-borde: rgba(255, 255, 255, 0.30);
+  --glass-radio: 34px;
+  --glass-blur: 14px;
+
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+
+  background:
+    linear-gradient(
+      155deg,
+      var(--glass-brillo) 0%,
+      rgba(255, 255, 255, 0.03) 55%
+    ),
+    var(--glass-fondo);
+
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(130%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(130%);
+
+  border: 1px solid var(--glass-borde);
+  border-radius: var(--glass-radio);
+
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.18),
+    0 0 26px rgba(140, 185, 255, 0.16),
+    inset 0 1px 1px rgba(255, 255, 255, 0.22);
+
+  color: #fff;
+}
+
+/* Alternativa si el navegador no soporta backdrop-filter */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background:
+      linear-gradient(155deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04)),
+      rgba(11, 37, 90, 0.93);
+    border-color: rgba(255, 255, 255, 0.36);
+  }
+}
+
+/* Ajustes propios de la tarjeta (dimensiones, posición, tipografía) */
+#tarjeta {
+  position: absolute;
+  left: var(--tar-x, 4%);
+  bottom: var(--tar-y, 2.5%);
+  width: var(--tar-w, 92%);
+  max-height: var(--tar-h, 17.5%);
+  padding: calc(var(--u, 5px) * 3.1) calc(var(--u, 5px) * 3.6);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u, 5px) * 3);
+  z-index: 30;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(calc(var(--u, 5px) * 4)) scale(.985);
+  transition:
+    opacity .35s ease,
+    transform .35s cubic-bezier(.2, .8, .2, 1),
+    visibility .35s;
+  box-sizing: border-box;
+  /* El radio, transparencias, desenfoque y sombras son los de .glass. */
+}
+#tarjeta.visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+}
+
+.tarjeta__figura {
+  flex: 0 0 auto;
+  width: calc(var(--u, 5px) * 13);
+  height: calc(var(--u, 5px) * 13);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(circle at 34% 28%, rgba(255, 255, 255, .24), rgba(255, 255, 255, .05) 62%);
+  border: 1px solid rgba(255, 255, 255, .20);
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, .22);
+  overflow: hidden;
+}
+.tarjeta__figura img {
+  width: 88%;
+  height: 88%;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .35));
+}
+.tarjeta__texto {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u, 5px) * .8);
+}
+.tarjeta__texto.entra { animation: tarjetaEntra .42s ease both; }
+
+@keyframes tarjetaEntra {
+  from { opacity: .2; transform: translateY(6px); }
+  to   { opacity: 1;  transform: translateY(0); }
+}
+
+.tarjeta__nombre {
+  margin: 0;
+  font-size: calc(var(--u, 5px) * 3.8);
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: .01em;
+  color: #fff;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, .35);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.tarjeta__frase {
+  margin: 0;
+  font-size: calc(var(--u, 5px) * 2.85);
+  line-height: 1.32;
+  color: rgba(235, 244, 255, .94);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.tarjeta__detalle {
+  font-size: calc(var(--u, 5px) * 2.55);
+  line-height: 1.25;
+  color: #ffe2a6;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tarjeta__detalle[hidden],
+.tarjeta__frase[hidden] { display: none; }
+
+/* En pantallas muy pequeñas la tarjeta gana algo de altura útil */
+@media (max-width: 420px) and (orientation: portrait) {
+  #tarjeta { padding: calc(var(--u, 4px) * 3.2) calc(var(--u, 4px) * 3.4); }
+  .tarjeta__figura { width: calc(var(--u, 4px) * 12); height: calc(var(--u, 4px) * 12); }
+}
+
+/* Accesibilidad: menos movimiento */
+@media (prefers-reduced-motion: reduce) {
+  .fondo, .bola, #tarjeta, .tarjeta__texto.entra, #staticJingleRed, #videoJingle, #tooltip, .tarjeta__figura, #reproductor button {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<div id="app" aria-label="Árbol de Navidad interactivo con bolas de países">
+
+  <!-- Jingle Red estático fijo -->
+  <img id="staticJingleRed" src="" alt="Jingle inicial fijo">
+
+  <!-- Tooltip -->
+  <div id="tooltip" aria-hidden="true">Pulse para escuchar o detener el jingle</div>
+
+  <!-- Fondos (dos capas para el fundido) -->
+  <div class="fondo" id="fondoA" aria-hidden="true"></div>
+  <div class="fondo" id="fondoB" aria-hidden="true"></div>
+
+  <!-- Bolas -->
+  <div id="capaBolas" aria-hidden="false"></div>
+
+  <!-- Video Jingle (ahora mostrado arriba) -->
+  <video id="videoJingle" playsinline preload="metadata" controlslist="nodownload noplaybackrate noremoteplayback" disablepictureinpicture></video>
+
+  <!-- Tarjeta del país (glassmorphism) -->
+  <section id="tarjeta" class="glass" aria-hidden="true" aria-live="polite">
+    <div class="tarjeta__figura">
+      <img id="tarjetaIcono" src="" alt="" draggable="false">
+    </div>
+    <div class="tarjeta__texto" id="tarjetaTexto">
+      <h2 class="tarjeta__nombre" id="tarjetaNombre"></h2>
+      <p class="tarjeta__frase" id="tarjetaFrase"></p>
+      <div class="tarjeta__detalle" id="tarjetaDetalle"></div>
+    </div>
+  </section>
+
+  <!-- Reproductor de controles (solo botones) -->
+  <aside id="reproductor" aria-label="Reproductor del jingle">
+    <div class="rp-cabecera">
+      <span>Jingle</span>
+      <b id="jingleNombre" aria-live="polite">Red</b>
+    </div>
+    <div class="rp-controles">
+      <button id="btnPlay" type="button" aria-label="Reproducir jingle">▶ Play</button>
+      <button id="btnPause" type="button" aria-label="Pausar jingle">⏸ Pause</button>
+    </div>
+  </aside>
+
+</div>
+
+<noscript>
+  <p style="position:fixed;inset:0;display:grid;place-items:center;background:#05070d;color:#fff;margin:0;padding:24px;text-align:center;">
+    Esta aplicación necesita JavaScript activado para funcionar.
+  </p>
+</noscript>
+
+<script>
+/* ============================================================================
+   1) CONFIGURACIÓN
+   Edita aquí lo que necesites. Todas las zonas son porcentajes.
+   - ZONA_ARBOL, ESTRELLA: porcentajes de la IMAGEN de fondo (0-100).
+   - ZONA_REPRODUCTOR y ZONA_TARJETA: porcentajes del ESCENARIO 9:16 (0-100).
+   ============================================================================ */
+
+/* Lista de bolas = nombres de archivo (sin .png) de la carpeta Bolas.
+   Añade o quita nombres aquí y actualiza PAISES si quieres su tarjeta. */
+const BOLAS = [
+  "Red", "Col", "Ven", "Arg", "Bol", "Chi", "Cub", "Ecu", "Esp", "Gua",
+  "Hon", "Mex", "PAN", "Par", "PRi", "RDo", "Sal", "Uru", "Usa", "Vie",
+  "Bra", "Nic", "Per", "Cos"
+];
+
+/* Información de la tarjeta, indexada por el nombre de la bola.
+   Si un nombre no está aquí, la tarjeta mostrará únicamente ese nombre. */
+const PAISES = {
+  Red: { nombre: "Proyecto Descartes", frase: "Una esfera navideña que reúne a toda la red.", detalle: "Esfera del proyecto" },
+  Arg: { nombre: "Argentina", frase: "Una Navidad de verano, en familia y con brindis.", detalle: "Pan dulce y sidra" },
+  Bol: { nombre: "Bolivia", frase: "La Navidad boliviana se celebra con pesebre y villancicos.", detalle: "Picana y buñuelos" },
+  Bra: { nombre: "Brasil", frase: "La «Noite de Natal» se comparte en familia.", detalle: "Ceia de Natal y amigo secreto" },
+  Chi: { nombre: "Chile", frase: "La Navidad chilena se vive en pleno verano.", detalle: "Pan de Pascua y ajiaco" },
+  Col: { nombre: "Colombia", frase: "La Navidad empieza con el Día de las Velitas.", detalle: "Día de las Velitas" },
+  Cos: { nombre: "Costa Rica", frase: "El portal y los tamales reúnen a la familia.", detalle: "Portal navideño y tamales" },
+  Cub: { nombre: "Cuba", frase: "La Nochebuena cubana se celebra en familia.", detalle: "Lechón asado" },
+  Ecu: { nombre: "Ecuador", frase: "El Pase del Niño recorre las calles en Navidad.", detalle: "Pase del Niño" },
+  Esp: { nombre: "España", frase: "La Navidad se alarga hasta la llegada de los Reyes Magos.", detalle: "Turrón y Reyes Magos" },
+  Gua: { nombre: "Guatemala", frase: "La Quema del Diablo abre la temporada navideña.", detalle: "Quema del Diablo" },
+  Hon: { nombre: "Honduras", frase: "Los nacimientos y los tamales son parte de la Navidad.", detalle: "Nacimientos y tamales" },
+  Mex: { nombre: "México", frase: "Las Posadas y el ponche caliente llenan las calles.", detalle: "Posadas y ponche" },
+  Nic: { nombre: "Nicaragua", frase: "La Purísima se celebra con cantos y visitas.", detalle: "La Purísima" },
+  PAN: { nombre: "Panamá", frase: "La Nochebuena panameña se acompaña con tamales.", detalle: "Tamales navideños" },
+  Par: { nombre: "Paraguay", frase: "El calor de diciembre se vive con chipa guasu y clericó.", detalle: "Chipa guasu y clericó" },
+  Per: { nombre: "Perú", frase: "La Misa de Gallo y el panetón reúnen a la familia.", detalle: "Panetón y chocolate" },
+  PRi: { nombre: "Puerto Rico", frase: "Las parrandas llenan de música la Navidad.", detalle: "Parrandas y coquito" },
+  RDo: { nombre: "República Dominicana", frase: "Los charamicos anuncian la Navidad dominicana.", detalle: "Charamicos y puerco asado" },
+  Sal: { nombre: "El Salvador", frase: "La Nochebuena salvadoreña sabe a tamales.", detalle: "Tamales de elote" },
+  Uru: { nombre: "Uruguay", frase: "La Navidad uruguaya es de verano y en familia.", detalle: "Ensalada rusa y pan dulce" },
+  Usa: { nombre: "Estados Unidos", frase: "Los calcetines junto a la chimenea esperan los regalos.", detalle: "Calcetines y árbol" },
+  Ven: { nombre: "Venezuela", frase: "Las hallacas y las gaitas anuncian la Navidad.", detalle: "Hallacas y gaitas" },
+  Vie: { nombre: "Vietnam", frase: "Las calles y las iglesias se llenan de luces.", detalle: "Iglesias iluminadas" }
+};
+
+/* Zona del árbol: polígono en % de la IMAGEN de fondo (0-100).
+   Por defecto es un polígono de 7 puntos que se ajusta al abeto.
+   Para usar un triángulo simple, deja solo 3 puntos:
+   [vértice superior, base derecha, base izquierda]. */
+const ZONA_ARBOL = [
+  { x: 17.5, y: 13.5 },  // vértice superior (punta del árbol)
+  { x: 31,   y: 31   },  // hombro derecho
+  { x: 47,   y: 55   },  // hombro derecho inferior
+  { x: 53,   y: 79   },  // base derecha
+  { x: -2,   y: 79   },  // base izquierda (puede salir del borde)
+  { x: 0,    y: 55   },  // hombro izquierdo inferior
+  { x: 8,    y: 32   }   // hombro izquierdo
+];
+
+/* Zona de la estrella: círculo en % de la IMAGEN.
+   x,y = centro; radio = % del ancho de la imagen. */
+const ESTRELLA = { x: 18, y: 8.2, radio: 7.5 };
+
+/* Reproductor: % del ESCENARIO (x,y = esquina superior izquierda).
+   El video ahora se muestra aparte, solo los controles están aquí. */
+// Controles alineados con el borde superior de la tarjeta glassmorphism.
+const ZONA_REPRODUCTOR = { x: 58.5, y: 89, ancho: 37.5, alto: 15 };
+
+/* Video Jingle: % del ESCENARIO (x,y = esquina superior izquierda).
+   Se muestra prominente arriba, bajo el jingle estático y sobre el fondo. */
+const ZONA_VIDEO = { x: 30, y: 5, ancho: 40 };
+
+/* Tarjeta: % del ESCENARIO. x = izquierda, inferior = separación desde abajo,
+   ancho = ancho, altoMax = altura máxima (el contenido manda). */
+const ZONA_TARJETA = { x: 4, inferior: 2.5, ancho: 92, altoMax: 17.5 };
+
+/* Parámetros del algoritmo de colocación de bolas. */
+const COLOCACION = {
+  margenEntreBolas: 0.06,      // separación extra entre bolas (fracción del diámetro)
+  margenBordeZona: 0.012,      // margen interior respecto al polígono (fracción del ancho)
+  margenBordeEscenario: 0.012, // margen respecto al borde visible (fracción del ancho)
+  diametroMaxPctAlto: 9,       // diámetro máximo inicial (% del alto del escenario)
+  diametroMinPctAlto: 2.4,     // diámetro mínimo "razonable" antes del último recurso
+  pasoPctAlto: 0.35,           // reducción por intento (% del alto)
+  reintentosPorTamano: 5,      // layouts aleatorios por cada diámetro
+  candidatosPorBola: 160       // muestras aleatorias por bola (se elige la mejor)
+};
+
+/* Tiempo de gracia al salir de una bola.
+   El jingle se detiene al instante; este margen evita que la escena se
+   reinicie mientras el puntero viaja hacia los botones del reproductor. */
+const RETARDO_SALIDA_MS = 500;
+
+/* Rutas de los recursos (carpetas del proyecto). */
+const RUTAS = {
+  fondos: "Fondos",
+  bolas: "Bolas",
+  jingles: "Jingles",
+  fondoInicial: "Red",
+  jingleInicial: "Red"
+};
+
+/* ============================================================================
+   2) REFERENCIAS, ESTADO Y UTILIDADES
+   ============================================================================ */
+
+const app          = document.getElementById("app");
+const capaBolas    = document.getElementById("capaBolas");
+const fondoA       = document.getElementById("fondoA");
+const fondoB       = document.getElementById("fondoB");
+const staticJingleRed = document.getElementById("staticJingleRed");
+const tooltip      = document.getElementById("tooltip");
+const video        = document.getElementById("videoJingle");
+const jingleNombre = document.getElementById("jingleNombre");
+const btnPlay      = document.getElementById("btnPlay");
+const btnPause     = document.getElementById("btnPause");
+const tarjeta      = document.getElementById("tarjeta");
+const tarjetaTexto = document.getElementById("tarjetaTexto");
+const tarjetaIcono = document.getElementById("tarjetaIcono");
+const tarjetaNombre = document.getElementById("tarjetaNombre");
+const tarjetaFrase  = document.getElementById("tarjetaFrase");
+const tarjetaDetalle = document.getElementById("tarjetaDetalle");
+
+/* Estado único de la escena. Controla fondo, jingle, bola y tarjeta. */
+let paisActivo = null;
+
+/* Estado interno de puntero y reproducción. */
+let bolaBajoPuntero = null;
+let sobreReproductor = false;
+let temporizadorSalida = null;
+let ultimoPunto = null;
+
+/* Estado del fondo (dos capas para el fundido). */
+const capasFondo = [fondoA, fondoB];
+let capaFondoActiva = 0;
+let nombreFondoActual = RUTAS.fondoInicial;
+let nombreFondoSolicitado = RUTAS.fondoInicial;
+const estadoFondos = new Map(); // nombre -> "cargando" | "ok" | "error"
+
+/* Estado del jingle. */
+let tokenJingle = 0;
+
+/* Layout de las bolas. */
+let disposicion = [];
+let diametroPctAncho = 0;
+let mapaBolas = new Map();
+let ultimoTamano = "";
+let temporizadorResize = null;
+
+/* --------------------------------------------------------------------------
+   Utilidades geométricas
+   -------------------------------------------------------------------------- */
+
+function limitar(valor, min, max) {
+  return Math.max(min, Math.min(max, valor));
+}
+
+function azar(min, max) {
+  return min + Math.random() * (max - min);
+}
+
+/* Devuelve la transformación "cover" de la imagen 9:16 dentro del escenario.
+   Así las zonas definidas sobre la imagen siguen al árbol en cualquier
+   proporción de pantalla (móvil, escritorio, orientación, etc.). */
+function obtenerGeometria() {
+  const W = app.clientWidth;
+  const H = app.clientHeight;
+  const escala = Math.max(W / 9, H / 16); // la imagen base mide 9 x 16 unidades
+  const anchoImagen = 9 * escala;
+  const altoImagen = 16 * escala;
+  const offsetX = (W - anchoImagen) / 2;
+  const offsetY = (H - altoImagen) / 2;
+  return { W, H, escala, anchoImagen, altoImagen, offsetX, offsetY };
+}
+
+/* Punto en % de la imagen -> píxeles del escenario. */
+function imagenAPantalla(punto, geo) {
+  return {
+    x: geo.offsetX + (punto.x / 100) * geo.anchoImagen,
+    y: geo.offsetY + (punto.y / 100) * geo.altoImagen
+  };
+}
+
+/* Distancia de un punto a un segmento. */
+function distanciaPuntoSegmento(px, py, ax, ay, bx, by) {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const largo2 = dx * dx + dy * dy;
+  if (largo2 === 0) return Math.hypot(px - ax, py - ay);
+  let t = ((px - ax) * dx + (py - ay) * dy) / largo2;
+  t = limitar(t, 0, 1);
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+
+/* Distancia de un punto al rectángulo (0 si está dentro). */
+function distanciaPuntoRect(px, py, rect) {
+  const cx = limitar(px, rect.x, rect.x + rect.ancho);
+  const cy = limitar(py, rect.y, rect.y + rect.alto);
+  return Math.hypot(px - cx, py - cy);
+}
+
+/* Punto dentro de un polígono (ray casting). */
+function puntoEnPoligono(px, py, poligono) {
+  let dentro = false;
+  for (let i = 0, j = poligono.length - 1; i < poligono.length; j = i++) {
+    const xi = poligono[i].x, yi = poligono[i].y;
+    const xj = poligono[j].x, yj = poligono[j].y;
+    const corta = ((yi > py) !== (yj > py)) &&
+                  (px < ((xj - xi) * (py - yi)) / (yj - yi) + xi);
+    if (corta) dentro = !dentro;
+  }
+  return dentro;
+}
+
+/* Comprueba que un círculo (centro + radio) cabe en la zona del árbol,
+   no toca la estrella y no invade el reproductor. */
+function circuloValido(x, y, r, geo, poligono, estrella, reproductor) {
+  const margenEscenario = COLOCACION.margenBordeEscenario * geo.W;
+
+  // Debe estar completamente visible dentro del escenario.
+  if (x - r < margenEscenario || x + r > geo.W - margenEscenario ||
+      y - r < margenEscenario || y + r > geo.H - margenEscenario) {
+    return false;
+  }
+
+  // Debe estar dentro del polígono del árbol, con margen respecto a sus bordes.
+  if (!puntoEnPoligono(x, y, poligono)) return false;
+  const margenZona = (COLOCACION.margenBordeZona * geo.W) + r;
+  for (let i = 0, j = poligono.length - 1; i < poligono.length; j = i++) {
+    const a = poligono[j];
+    const b = poligono[i];
+    if (distanciaPuntoSegmento(x, y, a.x, a.y, b.x, b.y) < margenZona) return false;
+  }
+
+  // No tapar la estrella.
+  if (Math.hypot(x - estrella.x, y - estrella.y) < estrella.radio + r + geo.W * 0.006) {
+    return false;
+  }
+
+  // No invadir el reproductor del jingle.
+  if (distanciaPuntoRect(x, y, reproductor) < r + geo.W * 0.008) {
+    return false;
+  }
+
+  return true;
+}
+
+/* --------------------------------------------------------------------------
+   COLOCACIÓN DE BOLAS
+   Muestreo aleatorio con verificación de distancias. Para cada bola se
+   prueban varios candidatos y se elige el que queda más lejos de las demás
+   (así el reparto es más uniforme y caben bolas más grandes). Si un tamaño
+   falla, se reduce el diámetro y se reintenta.
+   -------------------------------------------------------------------------- */
+
+function intentarColocacion(diametro, geo, poligono, estrella, reproductor) {
+  const r = diametro / 2;
+  const separacion = diametro * (1 + COLOCACION.margenEntreBolas);
+  const posiciones = [];
+
+  // Caja contenedora del polígono, recortada al escenario.
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const p of poligono) {
+    if (p.x < minX) minX = p.x;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y < minY) minY = p.y;
+    if (p.y > maxY) maxY = p.y;
+  }
+  minX = Math.max(minX, 0);
+  minY = Math.max(minY, 0);
+  maxX = Math.min(maxX, geo.W);
+  maxY = Math.min(maxY, geo.H);
+  if (maxX <= minX || maxY <= minY) return null;
+
+  for (let i = 0; i < BOLAS.length; i++) {
+    let mejor = null;
+    let mejorDistancia = -1;
+
+    for (let k = 0; k < COLOCACION.candidatosPorBola; k++) {
+      const x = azar(minX, maxX);
+      const y = azar(minY, maxY);
+
+      if (!circuloValido(x, y, r, geo, poligono, estrella, reproductor)) continue;
+
+      // Distancia a la bola más cercana ya colocada.
+      let distanciaMinima = Infinity;
+      for (const p of posiciones) {
+        const dist = Math.hypot(x - p.x, y - p.y);
+        if (dist < distanciaMinima) distanciaMinima = dist;
+      }
+
+      if (distanciaMinima >= separacion && distanciaMinima > mejorDistancia) {
+        mejor = { x, y };
+        mejorDistancia = distanciaMinima;
+      }
+    }
+
+    if (!mejor) return null;
+    posiciones.push(mejor);
+  }
+
+  return posiciones;
+}
+
+function calcularDisposicion(geo) {
+  if (!BOLAS.length) return null;
+
+  const poligono = ZONA_ARBOL.map((p) => imagenAPantalla(p, geo));
+  const puntoEstrella = imagenAPantalla(ESTRELLA, geo);
+  const estrella = {
+    x: puntoEstrella.x,
+    y: puntoEstrella.y,
+    radio: (ESTRELLA.radio / 100) * geo.anchoImagen
+  };
+  const reproductor = {
+    x: (ZONA_REPRODUCTOR.x / 100) * geo.W,
+    y: (ZONA_REPRODUCTOR.y / 100) * geo.H,
+    ancho: (ZONA_REPRODUCTOR.ancho / 100) * geo.W,
+    alto: (ZONA_REPRODUCTOR.alto / 100) * geo.H
+  };
+
+  const dMax = (COLOCACION.diametroMaxPctAlto / 100) * geo.H;
+  const dMin = (COLOCACION.diametroMinPctAlto / 100) * geo.H;
+  const paso = (COLOCACION.pasoPctAlto / 100) * geo.H;
+
+  // De mayor a menor: el primer tamaño que permite colocar todas las bolas gana.
+  for (let d = dMax; d >= dMin; d -= paso) {
+    for (let intento = 0; intento < COLOCACION.reintentosPorTamano; intento++) {
+      const posiciones = intentarColocacion(d, geo, poligono, estrella, reproductor);
+      if (posiciones) return { diametro: d, posiciones };
+    }
+  }
+
+  // Último recurso: seguir reduciendo hasta que entren todas.
+  let d = dMin;
+  while (d > geo.H * 0.006) {
+    for (let intento = 0; intento < 8; intento++) {
+      const posiciones = intentarColocacion(d, geo, poligono, estrella, reproductor);
+      if (posiciones) return { diametro: d, posiciones };
+    }
+    d *= 0.9;
+  }
+
+  return null;
+}
+
+function renderizarBolas() {
+  capaBolas.innerHTML = "";
+  mapaBolas = new Map();
+  const geo = obtenerGeometria();
+
+  disposicion.forEach((bola) => {
+    const el = document.createElement("div");
+    el.className = "bola";
+    el.dataset.nombre = bola.nombre;
+    el.style.left = (bola.cx * 100) + "%";
+    el.style.top = (bola.cy * 100) + "%";
+    el.style.width = diametroPctAncho + "%";
+    el.setAttribute("role", "button");
+    el.setAttribute("aria-label", (PAISES[bola.nombre] && PAISES[bola.nombre].nombre) || bola.nombre);
+    el.title = (PAISES[bola.nombre] && PAISES[bola.nombre].nombre) || bola.nombre;
+
+    const img = document.createElement("img");
+    img.src = RUTAS.bolas + "/" + encodeURIComponent(bola.nombre) + ".png";
+    img.alt = "";
+    img.draggable = false;
+    img.addEventListener("error", () => {
+      el.classList.add("sin-imagen");
+      img.remove();
+    });
+
+    el.appendChild(img);
+    capaBolas.appendChild(el);
+    mapaBolas.set(bola.nombre, el);
+  });
+
+  // Mantener el resaltado si había una bola activa.
+  if (paisActivo) marcarBolaActiva(paisActivo);
+
+  // Reubicar el reproductor y la tarjeta según la configuración.
+  aplicarVariablesDeZona(geo);
+}
+
+function aplicarVariablesDeZona(geo) {
+  app.style.setProperty("--u", (geo.W / 100) + "px");
+
+  // Posición del jingle estático
+  app.style.setProperty("--rg-top", "10px");
+
+  // Posición y tamaño del video jingle
+  app.style.setProperty("--vid-x", ZONA_VIDEO.x + "%");
+  app.style.setProperty("--vid-y", ZONA_VIDEO.y + "%");
+  app.style.setProperty("--vid-w", ZONA_VIDEO.ancho + "%");
+
+  // Posición y tamaño del reproductor (solo controles)
+  app.style.setProperty("--rp-x", ZONA_REPRODUCTOR.x + "%");
+  app.style.setProperty("--rp-y", ZONA_REPRODUCTOR.y + "%");
+  app.style.setProperty("--rp-w", ZONA_REPRODUCTOR.ancho + "%");
+  app.style.setProperty("--rp-h", ZONA_REPRODUCTOR.alto + "%");
+
+  // Posición y tamaño de la tarjeta
+  app.style.setProperty("--tar-x", ZONA_TARJETA.x + "%");
+  app.style.setProperty("--tar-y", ZONA_TARJETA.inferior + "%");
+  app.style.setProperty("--tar-w", ZONA_TARJETA.ancho + "%");
+  app.style.setProperty("--tar-h", ZONA_TARJETA.altoMax + "%");
+}
+
+function generarYRenderizar() {
+  const geo = obtenerGeometria();
+  if (geo.W < 10 || geo.H < 10) return;
+
+  const resultado = calcularDisposicion(geo);
+  if (!resultado) {
+    capaBolas.innerHTML = "";
+    disposicion = [];
+    return;
+  }
+
+  disposicion = resultado.posiciones.map((p, i) => ({
+    nombre: BOLAS[i],
+    cx: p.x / geo.W,
+    cy: p.y / geo.H
+  }));
+  diametroPctAncho = (resultado.diametro / geo.W) * 100;
+
+  renderizarBolas();
+}
+
+/* Recalcula el layout al cambiar el tamaño o la orientación. */
+function recalcularDisposicion() {
+  const W = app.clientWidth;
+  const H = app.clientHeight;
+  if (!W || !H) return;
+
+  const clave = W + "x" + H;
+  if (clave === ultimoTamano) return;
+  ultimoTamano = clave;
+
+  generarYRenderizar();
+
+  // Si el puntero sigue sobre el escenario, reevaluar qué hay debajo.
+  if (ultimoPunto) {
+    const nombre = bolaEnPunto(ultimoPunto.x, ultimoPunto.y);
+    if (nombre) {
+      bolaBajoPuntero = nombre;
+      sobreReproductor = false;
+      activarBola(nombre);
+    }
+  }
+}
+
+function programarRecalculo() {
+  clearTimeout(temporizadorResize);
+  temporizadorResize = setTimeout(recalcularDisposicion, 240);
+}
+
+/* ============================================================================
+   3) FONDOS CON FUNDIDO
+   ============================================================================ */
+
+function precargarFondos() {
+  const nombres = Array.from(new Set([RUTAS.fondoInicial, ...BOLAS]));
+
+  nombres.forEach((nombre) => {
+    estadoFondos.set(nombre, "cargando");
+    const img = new Image();
+
+    img.onload = () => {
+      estadoFondos.set(nombre, "ok");
+    };
+
+    img.onerror = () => {
+      estadoFondos.set(nombre, "error");
+      // Si el fondo fallido es el que se está mostrando, volver a Red.
+      if (nombreFondoSolicitado === nombre) {
+        aplicarFondo(RUTAS.fondoInicial);
+      }
+    };
+
+    img.src = RUTAS.fondos + "/" + encodeURIComponent(nombre) + ".png";
+  });
+}
+
+function aplicarFondo(nombre) {
+  const estado = estadoFondos.get(nombre);
+  // Mientras la imagen está cargando se solicita igualmente el fondo del país;
+  // si realmente falta, precargarFondos() lo sustituirá por Red al disparar
+  // el evento error. No se debe volver a Red solo por estar "cargando".
+  const destino = estado === "error" ? RUTAS.fondoInicial : nombre;
+
+  if (nombreFondoSolicitado === nombre && nombreFondoActual === destino) return;
+  nombreFondoSolicitado = nombre;
+  if (nombreFondoActual === destino) return;
+
+  const oculta = capasFondo[1 - capaFondoActiva];
+  oculta.style.backgroundImage =
+    'url("' + RUTAS.fondos + "/" + encodeURIComponent(destino) + '.png")';
+  oculta.classList.add("visible");
+  capasFondo[capaFondoActiva].classList.remove("visible");
+  capaFondoActiva = 1 - capaFondoActiva;
+  nombreFondoActual = destino;
+}
+
+function iniciarFondo() {
+  fondoA.style.backgroundImage =
+    'url("' + RUTAS.fondos + "/" + encodeURIComponent(RUTAS.fondoInicial) + '.png")';
+  fondoA.classList.add("visible");
+  nombreFondoActual = RUTAS.fondoInicial;
+  nombreFondoSolicitado = RUTAS.fondoInicial;
+}
+
+/* ============================================================================
+   4) JINGLE Y REPRODUCTOR
+   El video se muestra aparte. El reproductor solo tiene los controles.
+   ============================================================================ */
+
+function actualizarEtiquetaJingle(nombre) {
+  const info = PAISES[nombre];
+  jingleNombre.textContent = nombre;
+  jingleNombre.title = info ? info.nombre : nombre;
+}
+
+function pausarJingle() {
+  try { video.pause(); } catch (e) { /* sin audio todavía */ }
+}
+
+function detenerJingle() {
+  pausarJingle();
+  try { video.currentTime = 0; } catch (e) { /* metadatos aún no listos */ }
+}
+
+function cargarJingle(nombre) {
+  const token = ++tokenJingle;
+
+  video.dataset.nombre = nombre;
+  video.dataset.token = String(token);
+
+  pausarJingle();
+  try { video.currentTime = 0; } catch (e) { /* ignorar */ }
+
+  video.src = RUTAS.jingles + "/" + encodeURIComponent(nombre) + ".mp4";
+  video.load();
+  actualizarEtiquetaJingle(nombre);
+}
+
+function reproducirJingle() {
+  if (!video.getAttribute("src")) return;
+
+  if (video.ended) {
+    try { video.currentTime = 0; } catch (e) { /* ignorar */ }
+  }
+
+  const promesa = video.play();
+  if (promesa && typeof promesa.catch === "function") {
+    promesa.catch(() => { /* el navegador puede requerir otro gesto */ });
+  }
+}
+
+function manejarErrorJingle() {
+  const nombre = video.dataset.nombre;
+  if (!nombre || nombre === RUTAS.jingleInicial) return;
+  if (video.dataset.token !== String(tokenJingle)) return;
+
+  // Archivo inexistente o ilegible: usar el jingle inicial sin mostrar error.
+  cargarJingle(RUTAS.jingleInicial);
+}
+
+/* ============================================================================
+   5) TARJETA GLASSMORPHISM
+   Es independiente visualmente, pero depende exclusivamente de paisActivo.
+   No tiene eventos propios ni intercepta el puntero (pointer-events: none).
+   ============================================================================ */
+
+function actualizarTarjeta(nombre) {
+  const info = PAISES[nombre] || { nombre: nombre };
+
+  tarjetaNombre.textContent = info.nombre || nombre;
+
+  const frase = info.frase || "";
+  tarjetaFrase.textContent = frase;
+  tarjetaFrase.hidden = !frase;
+
+  const detalle = info.detalle || "";
+  tarjetaDetalle.textContent = detalle ? "✦ " + detalle : "";
+  tarjetaDetalle.hidden = !detalle;
+
+  tarjetaIcono.style.visibility = "visible";
+  tarjetaIcono.src = RUTAS.bolas + "/" + encodeURIComponent(nombre) + ".png";
+  tarjetaIcono.alt = info.nombre || nombre;
+}
+
+function mostrarTarjeta(nombre) {
+  actualizarTarjeta(nombre);
+  tarjeta.classList.add("visible");
+  tarjeta.setAttribute("aria-hidden", "false");
+
+  // Pequeña transición de contenido sin reconstruir la tarjeta.
+  tarjetaTexto.classList.remove("entra");
+  void tarjetaTexto.offsetWidth;
+  tarjetaTexto.classList.add("entra");
+}
+
+function ocultarTarjeta() {
+  tarjeta.classList.remove("visible");
+  tarjeta.setAttribute("aria-hidden", "true");
+}
+
+/* ============================================================================
+   6) EVENTOS (ratón + táctil mediante Pointer Events)
+   ============================================================================ */
+
+function marcarBolaActiva(nombre) {
+  mapaBolas.forEach((el, clave) => {
+    el.classList.toggle("activa", clave === nombre);
+  });
+}
+
+function cancelarSalida() {
+  clearTimeout(temporizadorSalida);
+  temporizadorSalida = null;
+}
+
+function programarSalida() {
+  cancelarSalida();
+  temporizadorSalida = setTimeout(() => {
+    if (!sobreReproductor && !bolaBajoPuntero) desactivarEscenario();
+  }, RETARDO_SALIDA_MS);
+}
+
+/* Activa una esfera y sincroniza los cuatro elementos de la escena. */
+function activarBola(nombre) {
+  if (!nombre) return;
+
+  if (paisActivo === nombre) {
+    marcarBolaActiva(nombre);
+    return;
+  }
+
+  paisActivo = nombre;
+  detenerJingle();
+  aplicarFondo(nombre);
+  cargarJingle(nombre);
+  marcarBolaActiva(nombre);
+  mostrarTarjeta(nombre);
+
+  // El jingle Red fijo desaparece y el video del país aparece en la parte superior.
+  staticJingleRed.classList.add("fade-out");
+  video.classList.add("visible");
+
+  posicionarTooltip(nombre);
+}
+
+/* Restaura el escenario inicial cuando el puntero abandona todas las bolas. */
+function desactivarEscenario() {
+  if (paisActivo === null) return;
+
+  paisActivo = null;
+  detenerJingle();
+  aplicarFondo(RUTAS.fondoInicial);
+  cargarJingle(RUTAS.jingleInicial);
+  marcarBolaActiva(null);
+  ocultarTarjeta();
+
+  staticJingleRed.classList.remove("fade-out");
+  video.classList.remove("visible");
+  tooltip.classList.remove("visible");
+  bolaBajoPuntero = null;
+  sobreReproductor = false;
+}
+
+/* Coloca el tooltip junto a la esfera activa, alternando arriba/abajo para
+   que no se salga del contenedor vertical. */
+function posicionarTooltip(nombre) {
+  const bola = mapaBolas.get(nombre);
+  if (!bola) return;
+
+  const r = bola.getBoundingClientRect();
+  const ar = app.getBoundingClientRect();
+  const ancho = tooltip.offsetWidth || 190;
+  const alto = tooltip.offsetHeight || 30;
+  const margen = 6;
+  let x = r.left - ar.left + r.width / 2;
+  let y = r.top - ar.top - margen;
+
+  x = limitar(x, ancho / 2 + margen, ar.width - ancho / 2 - margen);
+  if (y - alto < margen) y = r.bottom - ar.top + alto + margen;
+
+  tooltip.style.left = x + "px";
+  tooltip.style.top = y + "px";
+  tooltip.style.transform = "translate(-50%, -100%)";
+}
+
+/* Devuelve el nombre de la bola cuyo círculo visible contiene el punto.
+   Los cuadros de las bolas pueden solaparse en las esquinas transparentes;
+   esta comprobación circular evita selecciones incorrectas. */
+function bolaEnPunto(x, y) {
+  let encontrada = null;
+  let mejorDistancia = Infinity;
+
+  mapaBolas.forEach((el, nombre) => {
+    const r = el.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    const radio = el.offsetWidth / 2;
+    const distancia = Math.hypot(x - cx, y - cy);
+
+    if (distancia <= radio && distancia < mejorDistancia) {
+      encontrada = nombre;
+      mejorDistancia = distancia;
+    }
+  });
+
+  return encontrada;
+}
+
+/* Detecta qué hay debajo del puntero. En táctil es imprescindible porque
+   no existe hover: elementFromPoint devuelve el elemento bajo el dedo. */
+function manejarPuntero(evento) {
+  ultimoPunto = { x: evento.clientX, y: evento.clientY };
+
+  const el = document.elementFromPoint(evento.clientX, evento.clientY);
+  if (!el) return;
+
+  const enBola = !!bolaEnPunto(evento.clientX, evento.clientY);
+  const enReproductor = !!(el.closest && el.closest("#reproductor"));
+  const enVideo = !!(el.closest && el.closest("#videoJingle"));
+
+  if (enBola) {
+    const nombre = bolaEnPunto(evento.clientX, evento.clientY);
+    bolaBajoPuntero = nombre;
+    sobreReproductor = false;
+    cancelarSalida();
+    activarBola(nombre);
+    posicionarTooltip(nombre);
+    tooltip.classList.add("visible");
+    return;
+  }
+
+  if (enReproductor || enVideo) {
+    // Zona neutra: conservar la bola activa para poder usar Play/Pause.
+    // Solo se pausa al ENTRAR; moverse dentro del reproductor/video no corta el audio.
+    if (!sobreReproductor && !enVideo && paisActivo && paisActivo !== RUTAS.fondoInicial) {
+      pausarJingle();
+    }
+    bolaBajoPuntero = null;
+    sobreReproductor = true;
+    cancelarSalida();
+    tooltip.classList.toggle("visible", !!paisActivo);
+    return;
+  }
+
+  // Zona que no es ni bola ni reproductor/video: el audio se detiene al instante.
+  sobreReproductor = false;
+  bolaBajoPuntero = null;
+  if (paisActivo) {
+    detenerJingle();
+    if (!temporizadorSalida) programarSalida();
+  }
+  tooltip.classList.remove("visible");
+}
+
+function alPresionar(evento) {
+  manejarPuntero(evento);
+
+  // Un clic/tap sobre la esfera alterna el jingle. Pasar por encima nunca
+  // reproduce automáticamente.
+  const nombre = bolaEnPunto(evento.clientX, evento.clientY);
+  if (nombre) {
+    if (video.paused) reproducirJingle();
+    else detenerJingle();
+    return;
+  }
+
+  // En táctil, tocar una zona vacía restablece de inmediato.
+  if (evento.pointerType === "mouse") return;
+
+  const el = document.elementFromPoint(evento.clientX, evento.clientY);
+  if (!el) return;
+  const enBola = !!bolaEnPunto(evento.clientX, evento.clientY);
+  const enReproductor = !!(el.closest && el.closest("#reproductor"));
+  const enVideo = !!(el.closest && el.closest("#videoJingle"));
+
+  if (!enBola && !enReproductor && !enVideo) {
+    cancelarSalida();
+    desactivarEscenario();
+  }
+}
+
+function alSalirEscenario() {
+  bolaBajoPuntero = null;
+  sobreReproductor = false;
+  if (paisActivo) {
+    detenerJingle();
+    programarSalida();
+  }
+  tooltip.classList.remove('visible'); // Ocultar tooltip al salir del escenario
+}
+
+/* ============================================================================
+   7) ARRANQUE
+   ============================================================================ */
+
+function iniciar() {
+  const geo = obtenerGeometria();
+  app.style.setProperty("--u", (geo.W / 100) + "px");
+
+  // Inicializar elementos estáticos y de control
+  staticJingleRed.src = RUTAS.jingles + "/" + RUTAS.fondoInicial + ".png"; // Jingles/Red.png fijo
+  staticJingleRed.classList.remove("fade-out"); // Asegurarse de que sea visible por defecto
+
+  tooltip.style.opacity = 0;
+  tooltip.style.visibility = "hidden";
+  tooltip.style.transform = "translate(-50%, -100%)"; // Posición inicial arriba
+
+  iniciarFondo();
+  precargarFondos();
+  aplicarVariablesDeZona(geo);
+  recalcularDisposicion();
+  cargarJingle(RUTAS.jingleInicial);
+
+  // Tarjeta: si falta la imagen de una bola, se oculta el icono.
+  tarjetaIcono.addEventListener("error", () => {
+    tarjetaIcono.style.visibility = "hidden";
+  });
+
+  // Detección unificada de ratón y dedo.
+  app.addEventListener("pointermove", manejarPuntero, { passive: true });
+  app.addEventListener("pointerdown", alPresionar, { passive: true });
+  app.addEventListener("pointerleave", alSalirEscenario);
+
+  // Controles del reproductor.
+  btnPlay.addEventListener("click", reproducirJingle);
+  btnPause.addEventListener("click", pausarJingle);
+
+  // Fallback silencioso si un jingle no existe.
+  video.addEventListener("error", manejarErrorJingle);
+
+  // Recalcular al redimensionar o cambiar de orientación.
+  window.addEventListener("resize", programarRecalculo);
+  window.addEventListener("orientationchange", () => {
+    setTimeout(recalcularDisposicion, 320);
+  });
+
+  // Al ocultar la pestaña no debe seguir sonando nada.
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      pausarJingle();
+      // Resetear estado si es necesario, o solo pausar.
+    }
+  });
+}
+
+iniciar();
+</script>
+</body>
+</html>
