@@ -561,7 +561,9 @@ button { font-family: inherit; }
   <div id="capaBolas" aria-hidden="false"></div>
 
   <!-- Video Jingle (ahora mostrado arriba) -->
-  <video id="videoJingle" playsinline preload="metadata" controlslist="nodownload noplaybackrate noremoteplayback" disablepictureinpicture></video>
+  <video id="videoJingle" muted playsinline preload="metadata" controlslist="nodownload noplaybackrate noremoteplayback" disablepictureinpicture></video>
+  <!-- El audio va separado del video para evitar bloqueos al cambiar de país. -->
+  <audio id="audioJingle" preload="auto"></audio>
 
   <!-- Tarjeta del país (glassmorphism) -->
   <section id="tarjeta" class="glass" aria-hidden="true" aria-live="polite">
@@ -720,6 +722,7 @@ const fondoB       = document.getElementById("fondoB");
 const staticJingleRed = document.getElementById("staticJingleRed");
 const tooltip      = document.getElementById("tooltip");
 const video        = document.getElementById("videoJingle");
+const audio        = document.getElementById("audioJingle");
 const jingleNombre = document.getElementById("jingleNombre");
 const btnPlay      = document.getElementById("btnPlay");
 const btnPause     = document.getElementById("btnPause");
@@ -1144,11 +1147,13 @@ function actualizarEtiquetaJingle(nombre) {
 function pausarJingle() {
   reproduccionSolicitada = false;
   try { video.pause(); } catch (e) { /* sin audio todavía */ }
+  try { audio.pause(); } catch (e) { /* sin audio todavía */ }
 }
 
 function detenerJingle() {
   pausarJingle();
   try { video.currentTime = 0; } catch (e) { /* metadatos aún no listos */ }
+  try { audio.currentTime = 0; } catch (e) { /* metadatos aún no listos */ }
 }
 
 function cargarJingle(nombre) {
@@ -1162,23 +1167,28 @@ function cargarJingle(nombre) {
   try { video.currentTime = 0; } catch (e) { /* ignorar */ }
 
   video.src = RUTAS.jingles + "/" + encodeURIComponent(nombre) + ".mp4";
+  audio.src = RUTAS.jingles + "/" + encodeURIComponent(nombre) + ".mp4";
   video.load();
+  audio.load();
   actualizarEtiquetaJingle(nombre);
 }
 
 function reproducirJingle() {
-  if (!video.getAttribute("src")) return;
+  if (!audio.getAttribute("src")) return;
 
   // Conservamos la intención del clic/toque aunque el archivo aún no tenga
   // datos. Así canplay podrá completar la reproducción sin exigir mantener
   // el dedo presionado.
   reproduccionSolicitada = true;
 
-  if (video.ended) {
-    try { video.currentTime = 0; } catch (e) { /* ignorar */ }
+  if (audio.ended) {
+    try { audio.currentTime = 0; } catch (e) { /* ignorar */ }
   }
 
-  const promesa = video.play();
+  // El audio es el elemento que produce el sonido; el video solo acompaña
+  // visualmente y permanece silenciado para no duplicar la pista.
+  const promesa = audio.play();
+  try { video.play(); } catch (e) { /* el video es solo visual */ }
   if (promesa && typeof promesa.catch === "function") {
     promesa.catch(() => {
       // Si todavía está cargando, el evento canplay hará un segundo intento.
@@ -1188,8 +1198,9 @@ function reproducirJingle() {
 }
 
 function reproducirCuandoEsteListo() {
-  if (!reproduccionSolicitada || !video.paused || !video.getAttribute("src")) return;
-  const promesa = video.play();
+  if (!reproduccionSolicitada || !audio.paused || !audio.getAttribute("src")) return;
+  const promesa = audio.play();
+  try { video.play(); } catch (e) { /* el video es solo visual */ }
   if (promesa && typeof promesa.catch === "function") {
     promesa.catch(() => { /* el navegador decidirá según la política de audio */ });
   }
@@ -1582,6 +1593,9 @@ function iniciar() {
   video.addEventListener("error", manejarErrorJingle);
   video.addEventListener("canplay", reproducirCuandoEsteListo);
   video.addEventListener("loadeddata", reproducirCuandoEsteListo);
+  audio.addEventListener("canplay", reproducirCuandoEsteListo);
+  audio.addEventListener("loadeddata", reproducirCuandoEsteListo);
+  audio.addEventListener("error", manejarErrorJingle);
 
   // Recalcular al redimensionar o cambiar de orientación.
   window.addEventListener("resize", programarRecalculo);
