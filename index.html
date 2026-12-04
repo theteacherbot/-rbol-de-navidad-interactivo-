@@ -1432,6 +1432,11 @@ function manejarPuntero(evento) {
     sobreReproductor = false;
     cancelarSalida();
     activarBola(nombre);
+    // El hover del mouse y el movimiento/mantenimiento del dedo sobre una
+    // bola inician el jingle sin exigir un clic adicional.
+    if (video.paused) {
+      reproducirJingle();
+    }
     posicionarTooltip(nombre);
     tooltip.classList.add("visible");
     return;
@@ -1463,15 +1468,14 @@ function manejarPuntero(evento) {
 function alPresionar(evento) {
   manejarPuntero(evento);
 
-  // La bola se activa al tocarla, pero en móvil esperamos a pointerup para
-  // iniciar el audio. Algunos navegadores bloquean play() si se ejecuta
-  // mientras el dedo todavía está presionado y el vídeo acaba de cambiar.
+  // En móvil el dedo mantenido sobre la bola debe activar inmediatamente el
+  // pergamino y el jingle. El gesto pointerdown es válido para audio y evita
+  // depender de que el navegador conserve el gesto hasta pointerup.
   const nombre = bolaEnPunto(evento.clientX, evento.clientY);
   if (nombre) {
     bolaTocada = nombre;
-    if (evento.pointerType === "mouse") {
-      if (video.paused) reproducirJingle();
-      else detenerJingle();
+    if (evento.pointerType !== "mouse") {
+      reproducirJingle();
     }
     return;
   }
@@ -1505,8 +1509,10 @@ function alSoltar(evento) {
   const nombreFinal = bolaEnPunto(evento.clientX, evento.clientY);
   if (nombreFinal !== nombreInicial) return;
 
+  // No alternar ni detener aquí: al levantar el dedo se conserva el jingle
+  // para que un toque breve y una pulsación prolongada tengan el mismo
+  // resultado. Se reintenta solo si la carga aún lo dejó pausado.
   if (video.paused) reproducirJingle();
-  else detenerJingle();
 }
 
 function cancelarToque() {
