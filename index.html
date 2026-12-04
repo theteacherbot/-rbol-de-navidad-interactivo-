@@ -609,6 +609,9 @@ let bolaBajoPuntero = null;
 let sobreReproductor = false;
 let temporizadorSalida = null;
 let ultimoPunto = null;
+// Bola tocada en móvil. Se reproduce al levantar el dedo (pointerup),
+// que es el gesto corto que los navegadores móviles aceptan para audio.
+let bolaTocada = null;
 
 /* Estado del fondo (dos capas para el fundido). */
 const capasFondo = [fondoA, fondoB];
@@ -1242,14 +1245,20 @@ function manejarPuntero(evento) {
 function alPresionar(evento) {
   manejarPuntero(evento);
 
-  // Un clic/tap sobre la esfera alterna el jingle. Pasar por encima nunca
-  // reproduce automáticamente.
+  // La bola se activa al tocarla, pero en móvil esperamos a pointerup para
+  // iniciar el audio. Algunos navegadores bloquean play() si se ejecuta
+  // mientras el dedo todavía está presionado y el vídeo acaba de cambiar.
   const nombre = bolaEnPunto(evento.clientX, evento.clientY);
   if (nombre) {
-    if (video.paused) reproducirJingle();
-    else detenerJingle();
+    bolaTocada = nombre;
+    if (evento.pointerType === "mouse") {
+      if (video.paused) reproducirJingle();
+      else detenerJingle();
+    }
     return;
   }
+
+  bolaTocada = null;
 
   // En táctil, tocar una zona vacía restablece de inmediato.
   if (evento.pointerType === "mouse") return;
@@ -1264,6 +1273,26 @@ function alPresionar(evento) {
     cancelarSalida();
     desactivarEscenario();
   }
+}
+
+function alSoltar(evento) {
+  // En escritorio el gesto ya se resolvió en pointerdown.
+  if (evento.pointerType === "mouse") return;
+
+  const nombreInicial = bolaTocada;
+  bolaTocada = null;
+  if (!nombreInicial) return;
+
+  // Solo cuenta como toque si el dedo se soltó sobre la misma bola.
+  const nombreFinal = bolaEnPunto(evento.clientX, evento.clientY);
+  if (nombreFinal !== nombreInicial) return;
+
+  if (video.paused) reproducirJingle();
+  else detenerJingle();
+}
+
+function cancelarToque() {
+  bolaTocada = null;
 }
 
 function alSalirEscenario() {
@@ -1306,6 +1335,8 @@ function iniciar() {
   // Detección unificada de ratón y dedo.
   app.addEventListener("pointermove", manejarPuntero, { passive: true });
   app.addEventListener("pointerdown", alPresionar, { passive: true });
+  app.addEventListener("pointerup", alSoltar, { passive: true });
+  app.addEventListener("pointercancel", cancelarToque, { passive: true });
   app.addEventListener("pointerleave", alSalirEscenario);
 
   // Controles del reproductor.
