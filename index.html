@@ -759,6 +759,7 @@ const estadoFondos = new Map(); // nombre -> "cargando" | "ok" | "error"
 
 /* Estado del jingle. */
 let tokenJingle = 0;
+let reproduccionSolicitada = false;
 
 /* Layout de las bolas. */
 let disposicion = [];
@@ -1141,6 +1142,7 @@ function actualizarEtiquetaJingle(nombre) {
 }
 
 function pausarJingle() {
+  reproduccionSolicitada = false;
   try { video.pause(); } catch (e) { /* sin audio todavía */ }
 }
 
@@ -1151,6 +1153,7 @@ function detenerJingle() {
 
 function cargarJingle(nombre) {
   const token = ++tokenJingle;
+  reproduccionSolicitada = false;
 
   video.dataset.nombre = nombre;
   video.dataset.token = String(token);
@@ -1166,13 +1169,29 @@ function cargarJingle(nombre) {
 function reproducirJingle() {
   if (!video.getAttribute("src")) return;
 
+  // Conservamos la intención del clic/toque aunque el archivo aún no tenga
+  // datos. Así canplay podrá completar la reproducción sin exigir mantener
+  // el dedo presionado.
+  reproduccionSolicitada = true;
+
   if (video.ended) {
     try { video.currentTime = 0; } catch (e) { /* ignorar */ }
   }
 
   const promesa = video.play();
   if (promesa && typeof promesa.catch === "function") {
-    promesa.catch(() => { /* el navegador puede requerir otro gesto */ });
+    promesa.catch(() => {
+      // Si todavía está cargando, el evento canplay hará un segundo intento.
+      // Si el navegador bloquea el audio, no insistimos fuera del gesto.
+    });
+  }
+}
+
+function reproducirCuandoEsteListo() {
+  if (!reproduccionSolicitada || !video.paused || !video.getAttribute("src")) return;
+  const promesa = video.play();
+  if (promesa && typeof promesa.catch === "function") {
+    promesa.catch(() => { /* el navegador decidirá según la política de audio */ });
   }
 }
 
@@ -1555,6 +1574,8 @@ function iniciar() {
 
   // Fallback silencioso si un jingle no existe.
   video.addEventListener("error", manejarErrorJingle);
+  video.addEventListener("canplay", reproducirCuandoEsteListo);
+  video.addEventListener("loadeddata", reproducirCuandoEsteListo);
 
   // Recalcular al redimensionar o cambiar de orientación.
   window.addEventListener("resize", programarRecalculo);
