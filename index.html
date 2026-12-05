@@ -1199,6 +1199,19 @@ function alSoltar(evento) {
   reproducirJingle();
 }
 
+// Respaldo para navegadores móviles que convierten el toque en click pero
+// no entregan pointerup de forma fiable. El click sigue siendo un gesto del
+// usuario y permite solicitar el audio directamente.
+function alHacerClic(evento) {
+  if (evento.detail === 0) return;
+  const nombre = bolaEnPunto(evento.clientX, evento.clientY);
+  if (!nombre) return;
+
+  bolaTocada = null;
+  activarBola(nombre);
+  reproducirJingle();
+}
+
 function cancelarToque() {
   bolaTocada = null;
 }
@@ -1243,6 +1256,7 @@ function iniciar() {
   app.addEventListener("pointermove", manejarPuntero, { passive: true });
   app.addEventListener("pointerdown", alPresionar, { passive: true });
   app.addEventListener("pointerup", alSoltar, { passive: true });
+  app.addEventListener("click", alHacerClic, { passive: true });
   app.addEventListener("pointercancel", cancelarToque, { passive: true });
   app.addEventListener("pointerleave", alSalirEscenario);
 
