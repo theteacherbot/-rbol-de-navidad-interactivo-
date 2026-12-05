@@ -335,11 +335,424 @@ button { font-family: inherit; }
   .tarjeta__figura { width: calc(var(--u, 4px) * 12); height: calc(var(--u, 4px) * 12); }
 }
 
+/* ============================================================
+   MODO DESEO SECRETO
+   ============================================================ */
+
+/* Botón discreto para pedir un deseo */
+#btnDeseo {
+  position: absolute;
+  top: max(calc(var(--u, 5px) * 2), env(safe-area-inset-top, 0px));
+  left: max(calc(var(--u, 5px) * 2), env(safe-area-inset-left, 0px));
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--u, 5px) * .8);
+  min-height: max(34px, calc(var(--u, 5px) * 8));
+  padding: 0 calc(var(--u, 5px) * 2);
+  border-radius: 999px;
+  border: 1px solid rgba(255, 225, 150, .42);
+  background: linear-gradient(160deg, rgba(28, 45, 74, .92), rgba(7, 13, 24, .94));
+  color: #ffe9b0;
+  font-size: max(10px, calc(var(--u, 5px) * 2));
+  font-weight: 800;
+  letter-spacing: .02em;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .14);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  touch-action: manipulation;
+  transition: transform .15s ease, filter .2s ease;
+}
+#btnDeseo:hover { filter: brightness(1.12); }
+#btnDeseo:active { transform: scale(.95); }
+#btnDeseo:focus-visible { outline: 2px solid #ffe08a; outline-offset: 2px; }
+#btnDeseo .icono {
+  font-size: 1.25em;
+  line-height: 1;
+  color: #ffdf8a;
+  text-shadow: 0 0 8px rgba(255, 205, 90, .9);
+}
+#btnDeseo .contador {
+  min-width: 1.7em;
+  height: 1.7em;
+  padding: 0 .35em;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: #ffdf8a;
+  color: #2a1700;
+  font-size: .82em;
+  font-weight: 900;
+}
+#btnDeseo .contador[hidden] { display: none; }
+
+/* Estrellas de deseos dentro del árbol */
+#capaDeseos {
+  position: absolute;
+  inset: 0;
+  z-index: 22;
+  pointer-events: none;
+}
+.estrella-deseo {
+  position: absolute;
+  width: max(24px, calc(var(--u, 5px) * 5));
+  height: max(24px, calc(var(--u, 5px) * 5));
+  padding: 0;
+  border: 0;
+  /* Zona de toque generosa; el brillo envuelve la estrella dibujada. */
+  background: radial-gradient(circle at 50% 50%, rgba(255, 232, 160, .22) 0%, rgba(4, 8, 16, .18) 42%, rgba(4, 8, 16, 0) 72%);
+  color: #ffedb4;
+  display: grid;
+  place-items: center;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  pointer-events: auto;
+  filter:
+    drop-shadow(0 0 3px rgba(0, 0, 0, .85))
+    drop-shadow(0 0 6px rgba(255, 214, 120, .95));
+  animation: deseoTitila 3.6s ease-in-out infinite;
+  animation-delay: var(--retardo, 0s);
+  transition: transform .18s ease, filter .18s ease;
+  touch-action: manipulation;
+}
+.estrella-deseo svg { width: 60%; height: 60%; display: block; }
+.estrella-deseo:hover,
+.estrella-deseo:focus-visible {
+  transform: translate(-50%, -50%) scale(1.35);
+  filter:
+    drop-shadow(0 0 4px rgba(0, 0, 0, .9))
+    drop-shadow(0 0 11px rgba(255, 232, 160, 1));
+  outline: none;
+}
+.estrella-deseo.nueva {
+  animation:
+    deseoNace .8s cubic-bezier(.2, .9, .3, 1.5) both,
+    deseoTitila 3.6s ease-in-out .8s infinite;
+  animation-delay: 0s, .8s;
+}
+@keyframes deseoTitila {
+  0%, 100% { opacity: .78; }
+  50%      { opacity: 1; }
+}
+@keyframes deseoNace {
+  0%   { transform: translate(-50%, -50%) scale(0) rotate(-40deg); }
+  60%  { transform: translate(-50%, -50%) scale(1.5) rotate(8deg); }
+  100% { transform: translate(-50%, -50%) scale(1) rotate(0); }
+}
+
+/* Burbuja que muestra el deseo de una estrella */
+#burbujaDeseo {
+  position: absolute;
+  z-index: 65;
+  max-width: min(72%, calc(var(--u, 5px) * 56));
+  padding: calc(var(--u, 5px) * 1.5) calc(var(--u, 5px) * 2.2);
+  border-radius: calc(var(--u, 5px) * 2);
+  background: rgba(7, 12, 22, .95);
+  border: 1px solid rgba(255, 225, 150, .45);
+  color: #fff7dc;
+  font-size: max(11px, calc(var(--u, 5px) * 2.2));
+  line-height: 1.35;
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, -100%) scale(.94);
+  transition: opacity .22s ease, transform .22s ease, visibility .22s;
+  pointer-events: none;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .5);
+}
+#burbujaDeseo.visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, -100%) scale(1);
+}
+#burbujaDeseo::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 10px;
+  height: 10px;
+  transform: translateX(-50%) rotate(45deg);
+  background: rgba(7, 12, 22, .95);
+  border-right: 1px solid rgba(255, 225, 150, .45);
+  border-bottom: 1px solid rgba(255, 225, 150, .45);
+}
+#burbujaDeseo.abajo { transform: translate(-50%, 0) scale(.94); }
+#burbujaDeseo.abajo.visible { transform: translate(-50%, 0) scale(1); }
+#burbujaDeseo.abajo::after {
+  bottom: auto;
+  top: -6px;
+  transform: translateX(-50%) rotate(225deg);
+}
+
+/* Oscurecer las luces y mostrar el formulario */
+#deseoOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: max(10px, calc(var(--u, 5px) * 3));
+  background:
+    radial-gradient(120% 90% at 50% 30%, rgba(8, 14, 26, .55) 0%, rgba(2, 5, 11, .9) 100%);
+  -webkit-backdrop-filter: blur(3px) brightness(.72);
+  backdrop-filter: blur(3px) brightness(.72);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .3s ease, visibility .3s;
+}
+#deseoOverlay.visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.deseo__panel {
+  position: relative;
+  width: min(100%, calc(var(--u, 5px) * 88));
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: calc(var(--u, 5px) * 3.4) calc(var(--u, 5px) * 3.4) calc(var(--u, 5px) * 2.8);
+  border-radius: calc(var(--u, 5px) * 3.4);
+  background: linear-gradient(165deg, rgba(24, 38, 63, .985) 0%, rgba(7, 13, 24, .995) 100%);
+  border: 1px solid rgba(255, 225, 150, .32);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(255, 255, 255, .12);
+  text-align: center;
+  transform: translateY(12px) scale(.97);
+  transition: transform .32s cubic-bezier(.2, .8, .2, 1);
+}
+#deseoOverlay.visible .deseo__panel { transform: none; }
+
+.deseo__cerrar {
+  position: absolute;
+  top: calc(var(--u, 5px) * 1.4);
+  right: calc(var(--u, 5px) * 1.4);
+  width: max(30px, calc(var(--u, 5px) * 7));
+  height: max(30px, calc(var(--u, 5px) * 7));
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .1);
+  color: rgba(255, 255, 255, .8);
+  font-size: max(14px, calc(var(--u, 5px) * 2.6));
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.deseo__cerrar:hover { background: rgba(255, 255, 255, .18); color: #fff; }
+
+.deseo__eyebrow {
+  margin: 0 0 calc(var(--u, 5px) * .8);
+  font-size: max(9px, calc(var(--u, 5px) * 1.8));
+  font-weight: 800;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: rgba(255, 224, 150, .85);
+}
+.deseo__panel h2 {
+  margin: 0 0 calc(var(--u, 5px) * 1);
+  font-size: max(18px, calc(var(--u, 5px) * 4.6));
+  line-height: 1.15;
+  color: #fff2c9;
+  text-shadow: 0 0 18px rgba(255, 205, 90, .3);
+}
+.deseo__texto {
+  margin: 0 0 calc(var(--u, 5px) * 2.2);
+  font-size: max(12px, calc(var(--u, 5px) * 2.4));
+  line-height: 1.4;
+  color: rgba(233, 242, 255, .88);
+}
+.deseo__label {
+  display: block;
+  margin-bottom: calc(var(--u, 5px) * .7);
+  text-align: left;
+  font-size: max(10px, calc(var(--u, 5px) * 2));
+  font-weight: 700;
+  color: rgba(255, 255, 255, .72);
+}
+#deseoTexto {
+  display: block;
+  width: 100%;
+  min-height: calc(var(--u, 5px) * 12);
+  resize: none;
+  padding: calc(var(--u, 5px) * 1.6) calc(var(--u, 5px) * 1.8);
+  border-radius: calc(var(--u, 5px) * 1.8);
+  border: 1px solid rgba(255, 255, 255, .22);
+  background: rgba(255, 255, 255, .07);
+  color: #fff;
+  font: inherit;
+  font-size: max(13px, calc(var(--u, 5px) * 2.5));
+  line-height: 1.35;
+  outline: none;
+  transition: border-color .18s ease, box-shadow .18s ease;
+  /* El escenario global bloquea la selección; el campo de escritura no. */
+  -webkit-user-select: text;
+  user-select: text;
+}
+#deseoTexto::placeholder { color: rgba(255, 255, 255, .42); }
+#deseoTexto:focus {
+  border-color: rgba(255, 220, 140, .8);
+  box-shadow: 0 0 0 3px rgba(255, 215, 130, .16);
+}
+
+.deseo__chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(var(--u, 5px) * .9);
+  margin-top: calc(var(--u, 5px) * 1.6);
+}
+.deseo__chip {
+  padding: calc(var(--u, 5px) * .8) calc(var(--u, 5px) * 1.4);
+  border-radius: 999px;
+  border: 1px solid rgba(255, 225, 150, .3);
+  background: rgba(255, 225, 150, .08);
+  color: rgba(255, 240, 205, .92);
+  font-size: max(10px, calc(var(--u, 5px) * 1.95));
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background .16s ease, transform .16s ease;
+}
+.deseo__chip:hover { background: rgba(255, 225, 150, .18); }
+.deseo__chip:active { transform: scale(.95); }
+
+.deseo__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u, 5px) * 1.2);
+  justify-content: center;
+  margin-top: calc(var(--u, 5px) * 2.2);
+}
+.deseo__acciones button {
+  min-height: max(40px, calc(var(--u, 5px) * 9));
+  padding: 0 calc(var(--u, 5px) * 2.4);
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: max(12px, calc(var(--u, 5px) * 2.3));
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform .14s ease, filter .16s ease, background .16s ease;
+}
+.deseo__acciones button:active { transform: scale(.96); }
+#deseoGuardar,
+#deseoVer {
+  background: linear-gradient(180deg, #ffe08a 0%, #f3b53a 55%, #e39a1f 100%);
+  color: #2a1700;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 255, 255, .55);
+}
+#deseoGuardar:hover,
+#deseoVer:hover { filter: brightness(1.06); }
+.deseo__acciones .secundario {
+  background: rgba(255, 255, 255, .08);
+  border-color: rgba(255, 255, 255, .26);
+  color: #fff;
+}
+.deseo__acciones .secundario:hover { background: rgba(255, 255, 255, .16); }
+
+.deseo__nota {
+  min-height: 1.2em;
+  margin: calc(var(--u, 5px) * 1.4) 0 0;
+  font-size: max(11px, calc(var(--u, 5px) * 2));
+  color: #ffb3b3;
+}
+
+.deseo__pie {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u, 5px) * 1.2);
+  margin: calc(var(--u, 5px) * 1.8) 0 0;
+  font-size: max(10px, calc(var(--u, 5px) * 1.9));
+  color: rgba(255, 255, 255, .55);
+}
+.enlace {
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  color: rgba(255, 255, 255, .58);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.enlace:hover { color: #fff; }
+.enlace.peligro { color: #ff9d9d; font-weight: 800; }
+
+/* Pantalla de confirmación */
+.deseo__exito[hidden] { display: none; }
+.deseo__exitoEstrella {
+  font-size: max(40px, calc(var(--u, 5px) * 10));
+  line-height: 1;
+  color: #ffe08a;
+  text-shadow: 0 0 22px rgba(255, 205, 90, .95);
+  animation: deseoLate .7s cubic-bezier(.2, .9, .3, 1.5) both;
+}
+@keyframes deseoLate {
+  0%   { transform: scale(.2) rotate(-30deg); opacity: 0; }
+  60%  { transform: scale(1.25) rotate(6deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+.deseo__exitoTexto {
+  margin: 0 0 calc(var(--u, 5px) * 1);
+  font-size: max(13px, calc(var(--u, 5px) * 2.5));
+  line-height: 1.4;
+  color: #fff2c9;
+  font-style: italic;
+}
+
+/* Estrella fugaz del modo deseo */
+#estrellaFugaz {
+  position: absolute;
+  left: -12%;
+  top: 8%;
+  width: max(5px, calc(var(--u, 5px) * 1.2));
+  height: max(5px, calc(var(--u, 5px) * 1.2));
+  border-radius: 50%;
+  background: #fffbe0;
+  box-shadow: 0 0 10px 3px #ffe38a, 0 0 26px 10px rgba(255, 196, 58, .75);
+  z-index: 95;
+  opacity: 0;
+  pointer-events: none;
+}
+#estrellaFugaz::before {
+  content: "";
+  position: absolute;
+  right: 5px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: calc(var(--u, 5px) * 22);
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(255, 244, 200, .95), rgba(255, 244, 200, 0));
+}
+#estrellaFugaz.vuela { animation: deseoVuela 1.5s cubic-bezier(.25, .6, .3, 1) both; }
+@keyframes deseoVuela {
+  0%   { left: -12%; top: 6%;  opacity: 0; }
+  8%   { opacity: 1; }
+  70%  { opacity: 1; }
+  100% { left: 105%; top: 50%; opacity: 0; }
+}
+
+@media (max-height: 560px) {
+  #deseoOverlay { align-items: start; padding-top: calc(var(--u, 5px) * 2); }
+}
+
 /* Accesibilidad: menos movimiento */
 @media (prefers-reduced-motion: reduce) {
   .fondo, .bola, #tarjeta, .tarjeta__texto.entra, #staticJingleRed, #videoJingle, #tooltip, .tarjeta__figura {
     transition-duration: .01ms !important;
     animation-duration: .01ms !important;
+  }
+  #btnDeseo, .estrella-deseo, #burbujaDeseo, #deseoOverlay, .deseo__panel {
+    transition-duration: .01ms !important;
+  }
+  .estrella-deseo, .estrella-deseo.nueva, .deseo__exitoEstrella, #estrellaFugaz.vuela {
+    animation: none !important;
+    opacity: 1;
   }
 }
 </style>
@@ -360,6 +773,54 @@ button { font-family: inherit; }
 
   <!-- Bolas -->
   <div id="capaBolas" aria-hidden="false"></div>
+
+  <!-- Estrellas de deseos y burbuja para leerlos -->
+  <div id="capaDeseos" aria-hidden="false"></div>
+  <div id="burbujaDeseo" role="status" aria-live="polite"></div>
+
+  <!-- Botón del modo Deseo secreto -->
+  <button id="btnDeseo" type="button" aria-haspopup="dialog" aria-label="Pide un deseo" title="Pide un deseo">
+    <span class="icono" aria-hidden="true">✦</span>
+    <span>Deseo</span>
+    <span id="deseoContador" class="contador" hidden></span>
+  </button>
+
+  <!-- Modo Deseo secreto -->
+  <div id="deseoOverlay" aria-hidden="true">
+    <div id="estrellaFugaz" aria-hidden="true"></div>
+    <div class="deseo__panel" role="dialog" aria-modal="true" aria-labelledby="deseoTitulo">
+      <button id="deseoCerrar" class="deseo__cerrar" type="button" aria-label="Cerrar">✕</button>
+
+      <div id="deseoForm">
+        <p class="deseo__eyebrow">Modo deseo secreto</p>
+        <h2 id="deseoTitulo">Pide un deseo</h2>
+        <p class="deseo__texto">Escribe tu deseo y el árbol lo convertirá en una estrella.</p>
+        <label class="deseo__label" for="deseoTexto">Tu deseo</label>
+        <textarea id="deseoTexto" rows="2" maxlength="120" placeholder="Deseo salud para mi familia…"></textarea>
+        <div class="deseo__chips" id="deseoChips" aria-label="Ideas para tu deseo"></div>
+        <p class="deseo__nota" id="deseoNota" role="status" aria-live="polite"></p>
+        <div class="deseo__acciones">
+          <button id="deseoGuardar" type="button">Colocar mi estrella ✦</button>
+          <button id="deseoCancelar" type="button" class="secundario">Ahora no</button>
+        </div>
+      </div>
+
+      <div id="deseoExito" class="deseo__exito" hidden>
+        <div class="deseo__exitoEstrella" aria-hidden="true">✦</div>
+        <h2>Tu deseo ya brilla en el árbol</h2>
+        <p class="deseo__exitoTexto" id="deseoExitoTexto"></p>
+        <div class="deseo__acciones">
+          <button id="deseoVer" type="button">Verlo en el árbol</button>
+          <button id="deseoCerrar2" type="button" class="secundario">Cerrar</button>
+        </div>
+      </div>
+
+      <p class="deseo__pie">
+        <span id="deseoResumen"></span>
+        <button id="deseoBorrar" type="button" class="enlace">Borrar todos</button>
+      </p>
+    </div>
+  </div>
 
   <!-- Video Jingle (ahora mostrado arriba) -->
   <video id="videoJingle" muted playsinline preload="metadata" controlslist="nodownload noplaybackrate noremoteplayback" disablepictureinpicture></video>
@@ -508,6 +969,27 @@ const tarjetaNombre = document.getElementById("tarjetaNombre");
 const tarjetaFrase  = document.getElementById("tarjetaFrase");
 const tarjetaDetalle = document.getElementById("tarjetaDetalle");
 
+/* Referencias del modo Deseo secreto. */
+const btnDeseo       = document.getElementById("btnDeseo");
+const deseoContador  = document.getElementById("deseoContador");
+const capaDeseos     = document.getElementById("capaDeseos");
+const burbujaDeseo   = document.getElementById("burbujaDeseo");
+const deseoOverlay   = document.getElementById("deseoOverlay");
+const deseoForm      = document.getElementById("deseoForm");
+const deseoExito     = document.getElementById("deseoExito");
+const deseoExitoTexto = document.getElementById("deseoExitoTexto");
+const deseoTexto     = document.getElementById("deseoTexto");
+const deseoNota      = document.getElementById("deseoNota");
+const deseoChips     = document.getElementById("deseoChips");
+const deseoGuardar   = document.getElementById("deseoGuardar");
+const deseoVer       = document.getElementById("deseoVer");
+const deseoBorrar    = document.getElementById("deseoBorrar");
+const deseoResumen   = document.getElementById("deseoResumen");
+const deseoCerrar    = document.getElementById("deseoCerrar");
+const deseoCancelar  = document.getElementById("deseoCancelar");
+const deseoCerrar2   = document.getElementById("deseoCerrar2");
+const estrellaFugaz  = document.getElementById("estrellaFugaz");
+
 /* Estado único de la escena. Controla fondo, jingle, bola y tarjeta. */
 let paisActivo = null;
 
@@ -518,6 +1000,24 @@ let ultimoPunto = null;
 // Bola tocada en móvil. Se reproduce al levantar el dedo (pointerup),
 // que es el gesto corto que los navegadores móviles aceptan para audio.
 let bolaTocada = null;
+
+/* Estado del modo Deseo secreto. */
+const CLAVE_DESEOS = "arbolNavidadDeseos.v1";
+const MAX_DESEOS = 24;
+const SUGERENCIAS_DESEOS = [
+  "Salud para mi familia",
+  "Un año con más risas",
+  "Aprender algo nuevo",
+  "Paz para el mundo",
+  "Viajar y conocer",
+  "Reencontrarme con los míos"
+];
+let deseos = [];
+let temporizadorBurbuja = null;
+let focoAnteriorDeseo = null;
+let ultimoDeseoIndice = -1;
+let esperandoBorradoDeseos = false;
+let temporizadorBorradoDeseos = null;
 
 /* Estado del fondo (dos capas para el fundido). */
 const capasFondo = [fondoA, fondoB];
@@ -1132,10 +1632,19 @@ function manejarPuntero(evento) {
   // activar con el toque; la selección táctil se resuelve en pointerdown/up.
   if (evento.pointerType !== "mouse") return;
 
+  // Con el modo deseo abierto, la escena queda en pausa y no se reevalúa.
+  if (deseoOverlay.classList.contains("visible")) return;
+
   ultimoPunto = { x: evento.clientX, y: evento.clientY };
 
   const el = document.elementFromPoint(evento.clientX, evento.clientY);
   if (!el) return;
+
+  // El botón de deseo y las estrellas de deseos son zonas neutrales.
+  if (el.closest && el.closest("#btnDeseo, .estrella-deseo, #burbujaDeseo")) {
+    cancelarSalida();
+    return;
+  }
 
   const enBola = !!bolaEnPunto(evento.clientX, evento.clientY);
   if (enBola) {
@@ -1163,6 +1672,13 @@ function manejarPuntero(evento) {
 }
 
 function alPresionar(evento) {
+  // El modo deseo y sus controles no forman parte de la escena del árbol.
+  if (deseoOverlay.classList.contains("visible")) return;
+  if (evento.target && evento.target.closest &&
+      evento.target.closest("#btnDeseo, .estrella-deseo, #burbujaDeseo")) {
+    return;
+  }
+
   // Ratón: se conserva exactamente el comportamiento de hover/clic actual.
   if (evento.pointerType === "mouse") {
     manejarPuntero(evento);
@@ -1193,6 +1709,14 @@ function alSoltar(evento) {
   // En escritorio el gesto ya se resolvió en pointerdown.
   if (evento.pointerType === "mouse") return;
 
+  // El botón de deseo y las estrellas no forman parte de la escena.
+  if (deseoOverlay.classList.contains("visible")) { bolaTocada = null; return; }
+  if (evento.target && evento.target.closest &&
+      evento.target.closest("#btnDeseo, .estrella-deseo, #burbujaDeseo")) {
+    bolaTocada = null;
+    return;
+  }
+
   const nombreInicial = bolaTocada;
   bolaTocada = null;
   if (!nombreInicial) return;
@@ -1211,6 +1735,11 @@ function alSoltar(evento) {
 // usuario y permite solicitar el audio directamente.
 function alHacerClic(evento) {
   if (evento.detail === 0) return;
+  if (deseoOverlay.classList.contains("visible")) return;
+  if (evento.target && evento.target.closest &&
+      evento.target.closest("#btnDeseo, .estrella-deseo, #burbujaDeseo")) {
+    return;
+  }
 
   const nombre = bolaEnPunto(evento.clientX, evento.clientY);
   if (!nombre) return;
@@ -1233,6 +1762,9 @@ function alSalirEscenario(evento) {
   // Solo el ratón usa la salida del escenario para detener la escena.
   if (evento && evento.pointerType && evento.pointerType !== "mouse") return;
 
+  // Mientras se escribe un deseo, la escena no debe apagarse por detrás.
+  if (deseoOverlay.classList.contains("visible")) return;
+
   bolaBajoPuntero = null;
   if (paisActivo) {
     detenerJingle();
@@ -1242,7 +1774,421 @@ function alSalirEscenario(evento) {
 }
 
 /* ============================================================================
-   7) ARRANQUE
+   7) MODO DESEO SECRETO
+   Cada deseo se guarda en el navegador y se dibuja como una estrella dentro
+   del árbol. Al tocar una estrella se muestra su deseo en una burbuja.
+   ============================================================================ */
+
+const SVG_ESTRELLA_DESEO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.6 6.1 6.6.6-5 4.3 1.5 6.5L12 16.7l-5.7 3.4 1.5-6.5-5-4.3 6.6-.6z" fill="currentColor" stroke="#5a3a00" stroke-width="1.15" stroke-linejoin="round"/></svg>';
+
+function cargarDeseos() {
+  try {
+    const bruto = localStorage.getItem(CLAVE_DESEOS);
+    if (!bruto) return [];
+    const lista = JSON.parse(bruto);
+    if (!Array.isArray(lista)) return [];
+
+    return lista
+      .filter((d) => d && typeof d.texto === "string" && d.texto.trim())
+      .slice(-MAX_DESEOS)
+      .map((d) => ({
+        texto: String(d.texto).replace(/\s+/g, " ").trim().slice(0, 120),
+        fecha: Number(d.fecha) || Date.now(),
+        x: typeof d.x === "number" ? d.x : null,
+        y: typeof d.y === "number" ? d.y : null
+      }));
+  } catch (e) {
+    return [];
+  }
+}
+
+function guardarDeseos() {
+  try {
+    localStorage.setItem(CLAVE_DESEOS, JSON.stringify(deseos));
+  } catch (e) {
+    /* Sin almacenamiento: el deseo vive solo durante esta visita. */
+  }
+}
+
+/* Generador pseudoaleatorio con semilla: mismas posiciones en cada carga. */
+function semillaAleatoria(semilla) {
+  let a = semilla >>> 0;
+  return function () {
+    a += 0x6D2B79F5;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* Busca un hueco dentro del árbol lejos de bolas, video y otras estrellas. */
+function posicionParaDeseo(semilla) {
+  const geo = obtenerGeometria();
+  const poligono = ZONA_ARBOL.map((p) => imagenAPantalla(p, geo));
+  const rnd = semillaAleatoria(semilla);
+  const tamEstrella = Math.max(16, geo.W * 0.038);
+  // No pegar la estrella al borde del árbol ni al borde de la pantalla.
+  const margen = Math.max(geo.W * 0.036, tamEstrella * 1.25);
+
+  const ocupados = disposicion.map((b) => ({
+    x: b.cx * geo.W,
+    y: b.cy * geo.H,
+    radio: ((diametroPctAncho / 100) * geo.W) / 2 + tamEstrella
+  }));
+
+  deseos.forEach((d) => {
+    if (typeof d.x === "number" && typeof d.y === "number") {
+      ocupados.push({
+        x: (d.x / 100) * geo.W,
+        y: (d.y / 100) * geo.H,
+        radio: tamEstrella * 1.8
+      });
+    }
+  });
+
+  let mejor = null;
+  let mejorHueco = -Infinity;
+
+  for (let intento = 0; intento < 320; intento++) {
+    const x = rnd() * geo.W;
+    const y = rnd() * geo.H;
+
+    // Mantener las estrellas dentro del cuerpo visible del árbol.
+    if (x < geo.W * 0.1 || x > geo.W * 0.9) continue;
+    if (y < geo.H * 0.16 || y > geo.H * 0.84) continue;
+
+    if (!puntoEnPoligono(x, y, poligono)) continue;
+
+    // Evitar la zona del video del jingle (parte superior central).
+    if (x > geo.W * 0.27 && x < geo.W * 0.73 && y < geo.H * 0.47) continue;
+
+    let dentro = true;
+    for (let i = 0, j = poligono.length - 1; i < poligono.length; j = i++) {
+      const a = poligono[j];
+      const b = poligono[i];
+      if (distanciaPuntoSegmento(x, y, a.x, a.y, b.x, b.y) < margen) {
+        dentro = false;
+        break;
+      }
+    }
+    if (!dentro) continue;
+
+    let hueco = Infinity;
+    for (const o of ocupados) {
+      hueco = Math.min(hueco, Math.hypot(x - o.x, y - o.y) - o.radio);
+    }
+
+    if (hueco > mejorHueco) {
+      mejorHueco = hueco;
+      mejor = { x, y };
+    }
+    if (hueco > tamEstrella * 1.5) break;
+  }
+
+  if (!mejor) {
+    const cx = poligono.reduce((s, p) => s + p.x, 0) / poligono.length;
+    const cy = poligono.reduce((s, p) => s + p.y, 0) / poligono.length;
+    mejor = { x: cx, y: cy };
+  }
+
+  return { x: (mejor.x / geo.W) * 100, y: (mejor.y / geo.H) * 100 };
+}
+
+function actualizarResumenDeseos() {
+  const total = deseos.length;
+
+  deseoContador.hidden = total === 0;
+  deseoContador.textContent = total > 99 ? "99+" : String(total);
+  deseoResumen.textContent = total === 1
+    ? "1 estrella en el árbol"
+    : total + " estrellas en el árbol";
+  deseoBorrar.hidden = total === 0;
+  btnDeseo.title = total
+    ? "Pide un deseo (" + total + " en el árbol)"
+    : "Pide un deseo";
+  btnDeseo.setAttribute("aria-label", total
+    ? "Pide un deseo. " + total + (total === 1 ? " estrella en el árbol" : " estrellas en el árbol")
+    : "Pide un deseo");
+}
+
+function renderizarDeseos() {
+  capaDeseos.innerHTML = "";
+  let posicionesNuevas = false;
+
+  deseos.forEach((deseo, indice) => {
+    if (typeof deseo.x !== "number" || typeof deseo.y !== "number") {
+      const semilla = (0x9e3779b9 ^ ((indice + 1) * 2654435761)) >>> 0;
+      const pos = posicionParaDeseo(semilla);
+      deseo.x = pos.x;
+      deseo.y = pos.y;
+      posicionesNuevas = true;
+    }
+
+    const estrella = document.createElement("button");
+    estrella.type = "button";
+    estrella.className = "estrella-deseo";
+    estrella.dataset.indice = String(indice);
+    estrella.style.left = deseo.x + "%";
+    estrella.style.top = deseo.y + "%";
+    estrella.style.setProperty("--retardo", ((indice * 0.47) % 3.6).toFixed(2) + "s");
+    estrella.setAttribute("aria-label", "Deseo: " + deseo.texto);
+    estrella.title = deseo.texto;
+    estrella.innerHTML = SVG_ESTRELLA_DESEO;
+
+    estrella.addEventListener("click", (evento) => {
+      evento.stopPropagation();
+      mostrarBurbujaDeseo(deseo, estrella);
+    });
+
+    capaDeseos.appendChild(estrella);
+  });
+
+  // Si algún deseo antiguo no tenía posición, se fija y se guarda para que las
+  // estrellas no se muevan entre visitas.
+  if (posicionesNuevas) guardarDeseos();
+
+  actualizarResumenDeseos();
+}
+
+function mostrarBurbujaDeseo(deseo, estrella) {
+  if (!deseo || !estrella) return;
+
+  const ar = app.getBoundingClientRect();
+  const r = estrella.getBoundingClientRect();
+
+  burbujaDeseo.textContent = deseo.texto;
+  burbujaDeseo.classList.remove("abajo");
+  burbujaDeseo.classList.add("visible");
+
+  const ancho = burbujaDeseo.offsetWidth;
+  const alto = burbujaDeseo.offsetHeight;
+  let x = r.left - ar.left + r.width / 2;
+  let y = r.top - ar.top - Math.max(10, r.height * 0.9);
+
+  x = limitar(x, ancho / 2 + 8, Math.max(ancho / 2 + 8, ar.width - ancho / 2 - 8));
+
+  if (y - alto < 8) {
+    y = r.bottom - ar.top + Math.max(10, r.height * 0.9);
+    burbujaDeseo.classList.add("abajo");
+  }
+
+  burbujaDeseo.style.left = x + "px";
+  burbujaDeseo.style.top = y + "px";
+
+  clearTimeout(temporizadorBurbuja);
+  temporizadorBurbuja = setTimeout(() => {
+    burbujaDeseo.classList.remove("visible");
+  }, 5200);
+}
+
+function lanzarEstrellaFugaz() {
+  const sinMovimiento = window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (sinMovimiento) return;
+
+  estrellaFugaz.classList.remove("vuela");
+  void estrellaFugaz.offsetWidth;
+  estrellaFugaz.classList.add("vuela");
+  setTimeout(() => estrellaFugaz.classList.remove("vuela"), 1700);
+}
+
+function mostrarFormularioDeseo() {
+  deseoForm.hidden = false;
+  deseoExito.hidden = true;
+  deseoTexto.value = "";
+  deseoNota.textContent = "";
+  actualizarResumenDeseos();
+}
+
+function abrirDeseo() {
+  focoAnteriorDeseo = document.activeElement;
+
+  cancelarSalida();
+  clearTimeout(temporizadorBurbuja);
+  burbujaDeseo.classList.remove("visible");
+
+  // El modo deseo es un momento de calma: se apaga el jingle y se retira la
+  // tarjeta para que el árbol quede limpio detrás del formulario.
+  if (paisActivo !== null) desactivarEscenario();
+  detenerJingle();
+
+  mostrarFormularioDeseo();
+  deseoOverlay.classList.add("visible");
+  deseoOverlay.setAttribute("aria-hidden", "false");
+  lanzarEstrellaFugaz();
+
+  // En móvil, enfocar abre el teclado: es lo que el usuario espera al pedir
+  // un deseo. Se retrasa para que la animación no se corte.
+  setTimeout(() => {
+    try { deseoTexto.focus(); } catch (e) { /* sin foco */ }
+  }, 380);
+}
+
+function cerrarDeseo() {
+  deseoOverlay.classList.remove("visible");
+  deseoOverlay.setAttribute("aria-hidden", "true");
+
+  if (focoAnteriorDeseo && typeof focoAnteriorDeseo.focus === "function") {
+    try { focoAnteriorDeseo.focus({ preventScroll: true }); } catch (e) { /* sin foco */ }
+  }
+  focoAnteriorDeseo = null;
+}
+
+function guardarDeseoSecreto() {
+  const texto = deseoTexto.value.replace(/\s+/g, " ").trim();
+
+  if (texto.length < 2) {
+    deseoNota.textContent = "Escribe al menos una palabra para tu deseo.";
+    try { deseoTexto.focus(); } catch (e) { /* sin foco */ }
+    return;
+  }
+
+  if (deseos.length >= MAX_DESEOS) {
+    deseoNota.textContent = "El árbol ya tiene muchas estrellas. Borra algún deseo para añadir otro.";
+    return;
+  }
+
+  const semilla = (Date.now() ^ (deseos.length * 2654435761)) >>> 0;
+  const pos = posicionParaDeseo(semilla);
+
+  deseos.push({
+    texto: texto.slice(0, 120),
+    fecha: Date.now(),
+    x: pos.x,
+    y: pos.y
+  });
+
+  guardarDeseos();
+  renderizarDeseos();
+
+  ultimoDeseoIndice = deseos.length - 1;
+  deseoExitoTexto.textContent = "“" + deseos[ultimoDeseoIndice].texto + "”";
+
+  deseoForm.hidden = true;
+  deseoExito.hidden = false;
+  lanzarEstrellaFugaz();
+}
+
+function verDeseoEnElArbol(indice) {
+  const estrella = capaDeseos.querySelector('[data-indice="' + indice + '"]');
+  cerrarDeseo();
+
+  if (!estrella || !deseos[indice]) return;
+
+  estrella.classList.remove("nueva");
+  void estrella.offsetWidth;
+  estrella.classList.add("nueva");
+
+  setTimeout(() => {
+    mostrarBurbujaDeseo(deseos[indice], estrella);
+  }, 220);
+
+  setTimeout(() => estrella.classList.remove("nueva"), 1400);
+}
+
+function borrarTodosLosDeseos() {
+  if (!deseos.length) return;
+
+  if (!esperandoBorradoDeseos) {
+    esperandoBorradoDeseos = true;
+    deseoBorrar.textContent = "¿Seguro? Pulsa otra vez";
+    deseoBorrar.classList.add("peligro");
+    clearTimeout(temporizadorBorradoDeseos);
+    temporizadorBorradoDeseos = setTimeout(() => {
+      esperandoBorradoDeseos = false;
+      deseoBorrar.textContent = "Borrar todos";
+      deseoBorrar.classList.remove("peligro");
+    }, 3600);
+    return;
+  }
+
+  deseos = [];
+  ultimoDeseoIndice = -1;
+  guardarDeseos();
+  renderizarDeseos();
+
+  clearTimeout(temporizadorBurbuja);
+  burbujaDeseo.classList.remove("visible");
+  esperandoBorradoDeseos = false;
+  deseoBorrar.textContent = "Borrar todos";
+  deseoBorrar.classList.remove("peligro");
+
+  mostrarFormularioDeseo();
+  deseoNota.textContent = "Los deseos se han borrado del árbol.";
+}
+
+function construirSugerenciasDeseos() {
+  deseoChips.innerHTML = "";
+
+  SUGERENCIAS_DESEOS.forEach((idea) => {
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "deseo__chip";
+    boton.textContent = idea;
+    boton.addEventListener("click", () => {
+      deseoTexto.value = idea;
+      deseoNota.textContent = "";
+      try { deseoTexto.focus({ preventScroll: true }); } catch (e) { /* sin foco */ }
+    });
+    deseoChips.appendChild(boton);
+  });
+}
+
+function iniciarDeseos() {
+  deseos = cargarDeseos();
+  construirSugerenciasDeseos();
+  renderizarDeseos();
+
+  btnDeseo.addEventListener("click", abrirDeseo);
+  deseoCerrar.addEventListener("click", cerrarDeseo);
+  deseoCancelar.addEventListener("click", cerrarDeseo);
+  deseoCerrar2.addEventListener("click", cerrarDeseo);
+  deseoGuardar.addEventListener("click", guardarDeseoSecreto);
+  deseoVer.addEventListener("click", () => verDeseoEnElArbol(ultimoDeseoIndice));
+  deseoBorrar.addEventListener("click", borrarTodosLosDeseos);
+
+  deseoOverlay.addEventListener("click", (evento) => {
+    if (evento.target === deseoOverlay) cerrarDeseo();
+  });
+
+  deseoOverlay.addEventListener("keydown", (evento) => {
+    if (evento.key === "Escape") {
+      evento.stopPropagation();
+      cerrarDeseo();
+      return;
+    }
+
+    // Mantener el foco dentro del diálogo mientras esté abierto.
+    if (evento.key !== "Tab") return;
+
+    const focos = [...deseoOverlay.querySelectorAll(
+      'button:not([hidden]), textarea:not([hidden]), input:not([hidden]), select:not([hidden]), a[href], [tabindex]:not([tabindex="-1"])'
+    )].filter((el) => !el.disabled && el.offsetParent !== null);
+    if (!focos.length) return;
+
+    const primero = focos[0];
+    const ultimo = focos[focos.length - 1];
+
+    if (evento.shiftKey && document.activeElement === primero) {
+      evento.preventDefault();
+      ultimo.focus();
+    } else if (!evento.shiftKey && document.activeElement === ultimo) {
+      evento.preventDefault();
+      primero.focus();
+    }
+  });
+
+  deseoTexto.addEventListener("keydown", (evento) => {
+    if ((evento.ctrlKey || evento.metaKey) && evento.key === "Enter") {
+      evento.preventDefault();
+      guardarDeseoSecreto();
+    }
+  });
+}
+
+/* ============================================================================
+   8) ARRANQUE
    ============================================================================ */
 
 function iniciar() {
@@ -1262,6 +2208,9 @@ function iniciar() {
   aplicarVariablesDeZona(geo);
   recalcularDisposicion();
   cargarJingle(RUTAS.jingleInicial);
+
+  // Estrellas de deseos y controles del modo deseo.
+  iniciarDeseos();
 
   // Tarjeta: si falta la imagen de una bola, se oculta el icono.
   tarjetaIcono.addEventListener("error", () => {
