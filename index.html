@@ -1127,6 +1127,11 @@ function bolaEnPunto(x, y) {
 /* Detecta qué hay debajo del puntero. En táctil es imprescindible porque
    no existe hover: elementFromPoint devuelve el elemento bajo el dedo. */
 function manejarPuntero(evento) {
+  // Solo el ratón tiene hover real. En táctil, pointermove puede dispararse
+  // al arrastrar mínimamente el dedo y no debe desactivar lo que se acaba de
+  // activar con el toque; la selección táctil se resuelve en pointerdown/up.
+  if (evento.pointerType !== "mouse") return;
+
   ultimoPunto = { x: evento.clientX, y: evento.clientY };
 
   const el = document.elementFromPoint(evento.clientX, evento.clientY);
@@ -1158,28 +1163,30 @@ function manejarPuntero(evento) {
 }
 
 function alPresionar(evento) {
-  manejarPuntero(evento);
-
-  // En móvil pointerdown solo selecciona la bola y prepara el pergamino.
-  // El audio se solicita en pointerup para que un toque breve sea suficiente.
-  const nombre = bolaEnPunto(evento.clientX, evento.clientY);
-  if (nombre) {
-    bolaTocada = nombre;
+  // Ratón: se conserva exactamente el comportamiento de hover/clic actual.
+  if (evento.pointerType === "mouse") {
+    manejarPuntero(evento);
     return;
   }
 
-  bolaTocada = null;
-
-  // En táctil, tocar una zona vacía restablece de inmediato.
-  if (evento.pointerType === "mouse") return;
-
-  const el = document.elementFromPoint(evento.clientX, evento.clientY);
-  if (!el) return;
-  const enBola = !!bolaEnPunto(evento.clientX, evento.clientY);
-  if (!enBola) {
+  // Táctil: el toque en la bola activa de inmediato el pergamino. El audio se
+  // solicita al soltar (pointerup) para que baste un toque breve.
+  const nombre = bolaEnPunto(evento.clientX, evento.clientY);
+  if (nombre) {
+    bolaTocada = nombre;
+    bolaBajoPuntero = nombre;
     cancelarSalida();
-    desactivarEscenario();
+    activarBola(nombre);
+    posicionarTooltip(nombre);
+    tooltip.classList.add("visible");
+    return;
   }
+
+  // Toque en zona vacía: restablece la escena.
+  bolaTocada = null;
+  bolaBajoPuntero = null;
+  cancelarSalida();
+  desactivarEscenario();
 }
 
 function alSoltar(evento) {
@@ -1204,8 +1211,12 @@ function alSoltar(evento) {
 // usuario y permite solicitar el audio directamente.
 function alHacerClic(evento) {
   if (evento.detail === 0) return;
+
   const nombre = bolaEnPunto(evento.clientX, evento.clientY);
   if (!nombre) return;
+
+  // Si el toque ya activó esta bola y el audio está sonando, no repetir.
+  if (nombre === paisActivo && !audio.paused) return;
 
   bolaTocada = null;
   activarBola(nombre);
@@ -1216,7 +1227,12 @@ function cancelarToque() {
   bolaTocada = null;
 }
 
-function alSalirEscenario() {
+function alSalirEscenario(evento) {
+  // En táctil, pointerleave se dispara al terminar el contacto (al levantar el
+  // dedo). No debe detener el jingle ni el pergamino recién activados.
+  // Solo el ratón usa la salida del escenario para detener la escena.
+  if (evento && evento.pointerType && evento.pointerType !== "mouse") return;
+
   bolaBajoPuntero = null;
   if (paisActivo) {
     detenerJingle();
