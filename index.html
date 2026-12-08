@@ -81,8 +81,9 @@ button { font-family: inherit; }
 #staticJingleRed {
   position: absolute;
   top: var(--rg-top, 10px);
-  left: calc(50% + 30px);
-  transform: translateX(-50%);
+  right: max(calc(var(--u, 5px) * 4), env(safe-area-inset-right, 0px));
+  left: auto;
+  transform: none;
   z-index: 15;
   max-width: min(250px, calc(var(--u, 5px) * 50));
   opacity: 1;
@@ -100,7 +101,9 @@ button { font-family: inherit; }
   padding: 8px 12px;
   border-radius: 5px;
   font-size: max(9px, calc(var(--u, 5px) * 1.8));
-  white-space: nowrap;
+  max-width: calc(100% - 16px);
+  white-space: normal;
+  text-align: center;
   z-index: 50;
   opacity: 0;
   visibility: hidden;
@@ -144,6 +147,11 @@ button { font-family: inherit; }
   transform: translate(-50%, -50%) scale(1.14);
   filter: brightness(1.16) drop-shadow(0 0 12px rgba(255, 232, 150, .95));
 }
+/* Foco visible para navegación con teclado. */
+.bola:focus-visible {
+  outline: 2px solid #ffe08a;
+  outline-offset: 4px;
+}
 /* Bola de repuesto si falta la imagen del país */
 .bola.sin-imagen::before {
   content: "";
@@ -163,9 +171,10 @@ button { font-family: inherit; }
    ============================================================ */
 #videoJingle {
   position: absolute;
-  left: var(--vid-x, 30%);
-  top: var(--vid-y, 5%);
-  width: var(--vid-w, 40%);
+  top: var(--rg-top, 10px);
+  right: max(calc(var(--u, 5px) * 4), env(safe-area-inset-right, 0px));
+  left: auto;
+  width: min(250px, calc(var(--u, 5px) * 50));
   height: auto; /* Altura ajustada por aspect-ratio (9:16) */
   aspect-ratio: 9 / 16;
   z-index: 25; /* Sobre fondos, bajo bolas */
@@ -281,6 +290,13 @@ button { font-family: inherit; }
   object-fit: contain;
   filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .35));
 }
+/* Respaldo cuando la bola no tiene imagen propia (p. ej. Red). */
+.tarjeta__figura.sin-imagen {
+  background:
+    radial-gradient(circle at 34% 28%, rgba(255, 255, 255, .85) 0%, rgba(255, 255, 255, 0) 28%),
+    radial-gradient(circle at 38% 34%, #ff9a9a 0%, #d21f2c 48%, #7d0b13 100%);
+}
+.tarjeta__figura.sin-imagen img { display: none; }
 .tarjeta__texto {
   min-width: 0;
   display: flex;
@@ -765,17 +781,18 @@ button { font-family: inherit; }
   <img id="staticJingleRed" src="" alt="Jingle inicial fijo">
 
   <!-- Tooltip -->
-  <div id="tooltip" aria-hidden="true">Pulse para escuchar o detener el jingle</div>
+  <div id="tooltip" aria-hidden="true">Elige esta bola para escuchar el jingle</div>
 
   <!-- Fondos (dos capas para el fundido) -->
   <div class="fondo" id="fondoA" aria-hidden="true"></div>
   <div class="fondo" id="fondoB" aria-hidden="true"></div>
 
   <!-- Bolas -->
-  <div id="capaBolas" aria-hidden="false"></div>
+  <div id="capaBolas" role="group"
+       aria-label="Bolas del árbol. Usa Tab para recorrerlas y Enter o Espacio para escuchar su jingle."></div>
 
   <!-- Estrellas de deseos y burbuja para leerlos -->
-  <div id="capaDeseos" aria-hidden="false"></div>
+  <div id="capaDeseos" role="group" aria-label="Estrellas de deseos"></div>
   <div id="burbujaDeseo" role="status" aria-live="polite"></div>
 
   <!-- Botón del modo Deseo secreto -->
@@ -859,38 +876,30 @@ button { font-family: inherit; }
 /* Lista de bolas = nombres de archivo (sin .png) de la carpeta Bolas.
    Añade o quita nombres aquí y actualiza PAISES si quieres su tarjeta. */
 const BOLAS = [
-  "Red", "Col", "Ven", "Arg", "Bol", "Chi", "Cub", "Ecu", "Esp", "Gua",
-  "Hon", "Mex", "PAN", "Par", "PRi", "RDo", "Sal", "Uru", "Usa", "Vie",
-  "Bra", "Nic", "Per", "Cos"
+  "Fam", "Ali", "Ant", "Car", "Cis", "Cla",
+  "Dan", "Edg", "Eli", "Fel", "Ger", "Lil", "Mar", "Red","Ros","Tom"
 ];
 
 /* Información de la tarjeta, indexada por el nombre de la bola.
    Si un nombre no está aquí, la tarjeta mostrará únicamente ese nombre. */
 const PAISES = {
-  Red: { nombre: "Proyecto Descartes", frase: "Una esfera navideña que reúne a toda la red.", detalle: "Esfera del proyecto" },
-  Arg: { nombre: "Argentina", frase: "Una Navidad de verano, en familia y con brindis.", detalle: "Pan dulce y sidra" },
-  Bol: { nombre: "Bolivia", frase: "La Navidad boliviana se celebra con pesebre y villancicos.", detalle: "Picana y buñuelos" },
-  Bra: { nombre: "Brasil", frase: "La «Noite de Natal» se comparte en familia.", detalle: "Ceia de Natal y amigo secreto" },
-  Chi: { nombre: "Chile", frase: "La Navidad chilena se vive en pleno verano.", detalle: "Pan de Pascua y ajiaco" },
-  Col: { nombre: "Colombia", frase: "La Navidad empieza con el Día de las Velitas.", detalle: "Día de las Velitas" },
-  Cos: { nombre: "Costa Rica", frase: "El portal y los tamales reúnen a la familia.", detalle: "Portal navideño y tamales" },
-  Cub: { nombre: "Cuba", frase: "La Nochebuena cubana se celebra en familia.", detalle: "Lechón asado" },
-  Ecu: { nombre: "Ecuador", frase: "El Pase del Niño recorre las calles en Navidad.", detalle: "Pase del Niño" },
-  Esp: { nombre: "España", frase: "La Navidad se alarga hasta la llegada de los Reyes Magos.", detalle: "Turrón y Reyes Magos" },
-  Gua: { nombre: "Guatemala", frase: "La Quema del Diablo abre la temporada navideña.", detalle: "Quema del Diablo" },
-  Hon: { nombre: "Honduras", frase: "Nacimientos y tamales son parte de la Navidad.", detalle: "Nacimientos y tamales" },
-  Mex: { nombre: "México", frase: "Las Posadas y el ponche caliente llenan las calles.", detalle: "Posadas y ponche" },
-  Nic: { nombre: "Nicaragua", frase: "La Purísima se celebra con cantos y visitas.", detalle: "La Purísima" },
-  PAN: { nombre: "Panamá", frase: "La Nochebuena panameña se acompaña con tamales.", detalle: "Tamales navideños" },
-  Par: { nombre: "Paraguay", frase: "El calor de diciembre se vive con chipa guasu y clericó.", detalle: "Chipa guasu y clericó" },
-  Per: { nombre: "Perú", frase: "La Misa de Gallo y el panetón reúnen a la familia.", detalle: "Panetón y chocolate" },
-  PRi: { nombre: "Puerto Rico", frase: "Las parrandas llenan de música la Navidad.", detalle: "Parrandas y coquito" },
-  RDo: { nombre: "República Dominicana", frase: "Los charamicos anuncian la Navidad dominicana.", detalle: "Charamicos y puerco asado" },
-  Sal: { nombre: "El Salvador", frase: "La Nochebuena salvadoreña sabe a tamales.", detalle: "Tamales de elote" },
-  Uru: { nombre: "Uruguay", frase: "La Navidad uruguaya es de verano y en familia.", detalle: "Ensalada rusa y pan dulce" },
-  Usa: { nombre: "Estados Unidos", frase: "Los calcetines junto a la chimenea esperan los regalos.", detalle: "Calcetines y árbol" },
-  Ven: { nombre: "Venezuela", frase: "Las hallacas y las gaitas anuncian la Navidad.", detalle: "Hallacas y gaitas" },
-  Vie: { nombre: "Vietnam", frase: "Las calles y las iglesias se llenan de luces.", detalle: "Iglesias iluminadas" }
+  Fam: { nombre: "Familia", frase: "Una esfera navideña que reúne a toda la Familia.", detalle: "Esfera de la familia" },
+  Mar: { nombre: "Mariam y Moncho", frase: "Una Navidad de verano, en familia y con brindis.", detalle: "Pan dulce y sidra" },
+  Dan: { nombre: "Daniela y Michael", frase: "La Navidad bogotana se celebra con pesebre y villancicos.", detalle: "Natilla y buñuelos" },
+  Ali: { nombre: "Alicia", frase: "La «Noche Buena» se comparte en familia.", detalle: "Nochebuena y amigo secreto" },
+  Ant: { nombre: "Antonella", frase: "La Navidad caleña se vive en familia.", detalle: "Manjar blanco y buñuelos" },
+  Car: { nombre: "Carolina", frase: "La Navidad empieza con el Día de las Velitas.", detalle: "Día de las Velitas" },
+  Cis: { nombre: "Édgar y Marta", frase: "La Navidad trae amor, alegría y unión familiar.", detalle: "Aguinaldos" },
+  Cla: { nombre: "Claudia", frase: "El portal y los tamales reúne a la familia.", detalle: "Portal navideño y tamales" },
+  Edg: { nombre: "Edgar y Marta", frase: "La Nochebuena en Cisneros se celebra con buñuelos.", detalle: "Nochebuena" },
+  Eli: { nombre: "Elizabeth y Ela", frase: "El Niño Jesús recorre las calles de Ontario.", detalle: "Uvas y vino" },
+  Fel: { nombre: "Daniel", frase: "La Navidad se alarga hasta la llegada de los Reyes Magos.", detalle: "Natilla y Reyes Magos" },
+  Ger: { nombre: "Germán y Vanesa", frase: "La rumba en la 5a, abre la temporada navideña.", detalle: "Rumba" },
+  Lil: { nombre: "Liliana", frase: "Lechona y tamales son parte de la Navidad.", detalle: "Lechona y tamales" },
+  Red: { nombre: "Familia", frase: "Lechona y tamales son parte de la Navidad.", detalle: "Lechona y tamales" },
+  Ros: { nombre: "Rosa", frase: "Los alumbrados del río embellecen la ciudad.", detalle: "Alumbrados del río" },
+  Tom: { nombre: "Tomás y Adelfa", frase: "La Navidad se celebra con novena y aguinaldos.", detalle: "Novena y aguinaldos" }
+  
 };
 
 /* Zona del árbol: polígono en % de la IMAGEN de fondo (0-100).
@@ -915,10 +924,6 @@ const ESTRELLA = { x: 18, y: 8.2, radio: 7.5 };
    El video ahora se muestra aparte, solo los controles están aquí. */
 // Controles alineados con el borde superior de la tarjeta glassmorphism.
 const ZONA_REPRODUCTOR = { x: 58.5, y: 85, ancho: 37.5, alto: 12 };
-
-/* Video Jingle: % del ESCENARIO (x,y = esquina superior izquierda).
-   Se muestra prominente arriba, bajo el jingle estático y sobre el fondo. */
-const ZONA_VIDEO = { x: 30, y: 5, ancho: 40 };
 
 /* Tarjeta: % del ESCENARIO. x = izquierda, inferior = separación desde abajo,
    ancho = ancho, altoMax = altura máxima (el contenido manda). */
@@ -950,6 +955,34 @@ const RUTAS = {
   jingleInicial: "Red"
 };
 
+/* Versión de las imágenes de Bolas/. Se añade como ?v= a la URL para que el
+   navegador no reutilice una copia antigua en caché. Súbela cada vez que
+   reemplaces un PNG de Bolas/. */
+const VERSION_BOLAS = "2026-12-07b";
+
+function rutaBola(nombre) {
+  return RUTAS.bolas + "/" + encodeURIComponent(nombre) + ".png?v=" + VERSION_BOLAS;
+}
+
+/* Fondos propios para bolas cuyo nombre de archivo no coincide con el de
+   la bola. El resto usa Fondos/<nombre de la bola>.png.
+   Si añades Fondos/Fam.png, Fondos/Cis.png o Fondos/Ros.png, elimina aquí
+   la entrada correspondiente. */
+const FONDOS_POR_BOLA = {
+  Fam: "arbol",
+  Cis: "San Vicente",
+  Ros: RUTAS.fondoInicial
+};
+
+/* Bolas que no tienen imagen propia en Bolas/: usan el círculo CSS de
+   respaldo (.bola.sin-imagen). Si añades Bolas/Red.png, quita "Red". */
+const BOLAS_SIN_IMAGEN = new Set(["Red"]);
+
+/* Devuelve el archivo de fondo que corresponde a una bola. */
+function fondoPara(nombre) {
+  return FONDOS_POR_BOLA[nombre] || nombre;
+}
+
 /* ============================================================================
    2) REFERENCIAS, ESTADO Y UTILIDADES
    ============================================================================ */
@@ -965,6 +998,7 @@ const audio        = document.getElementById("audioJingle");
 const tarjeta      = document.getElementById("tarjeta");
 const tarjetaTexto = document.getElementById("tarjetaTexto");
 const tarjetaIcono = document.getElementById("tarjetaIcono");
+const tarjetaFigura = tarjetaIcono.parentElement;
 const tarjetaNombre = document.getElementById("tarjetaNombre");
 const tarjetaFrase  = document.getElementById("tarjetaFrase");
 const tarjetaDetalle = document.getElementById("tarjetaDetalle");
@@ -1247,19 +1281,52 @@ function renderizarBolas() {
     el.style.top = (bola.cy * 100) + "%";
     el.style.width = diametroPctAncho + "%";
     el.setAttribute("role", "button");
+    el.tabIndex = 0;
     el.setAttribute("aria-label", (PAISES[bola.nombre] && PAISES[bola.nombre].nombre) || bola.nombre);
     el.title = (PAISES[bola.nombre] && PAISES[bola.nombre].nombre) || bola.nombre;
 
-    const img = document.createElement("img");
-    img.src = RUTAS.bolas + "/" + encodeURIComponent(bola.nombre) + ".png";
-    img.alt = "";
-    img.draggable = false;
-    img.addEventListener("error", () => {
+    if (BOLAS_SIN_IMAGEN.has(bola.nombre)) {
+      // Sin archivo propio: se dibuja el círculo de respaldo del CSS.
       el.classList.add("sin-imagen");
-      img.remove();
+    } else {
+      const img = document.createElement("img");
+      img.src = rutaBola(bola.nombre);
+      img.alt = "";
+      img.draggable = false;
+      img.addEventListener("error", () => {
+        el.classList.add("sin-imagen");
+        img.remove();
+      });
+      el.appendChild(img);
+    }
+
+    // Activación con teclado (Enter/Espacio) y salida con Escape.
+    el.addEventListener("keydown", (evento) => {
+      if (evento.key === "Enter" || evento.key === " " || evento.key === "Spacebar") {
+        evento.preventDefault();
+        activarBola(bola.nombre);
+        reproducirJingle();
+        posicionarTooltip(bola.nombre);
+        tooltip.classList.add("visible");
+        return;
+      }
+      if (evento.key === "Escape") {
+        evento.preventDefault();
+        desactivarEscenario();
+      }
     });
 
-    el.appendChild(img);
+    // El foco también muestra la pista y mantiene viva la escena.
+    el.addEventListener("focus", () => {
+      cancelarSalida();
+      posicionarTooltip(bola.nombre);
+      tooltip.classList.add("visible");
+    });
+    el.addEventListener("blur", () => {
+      tooltip.classList.remove("visible");
+      if (paisActivo) programarSalida();
+    });
+
     capaBolas.appendChild(el);
     mapaBolas.set(bola.nombre, el);
   });
@@ -1276,11 +1343,6 @@ function aplicarVariablesDeZona(geo) {
 
   // Posición del jingle estático
   app.style.setProperty("--rg-top", "10px");
-
-  // Posición y tamaño del video jingle
-  app.style.setProperty("--vid-x", ZONA_VIDEO.x + "%");
-  app.style.setProperty("--vid-y", ZONA_VIDEO.y + "%");
-  app.style.setProperty("--vid-w", ZONA_VIDEO.ancho + "%");
 
   // Posición y tamaño del reproductor (solo controles)
   app.style.setProperty("--rp-x", ZONA_REPRODUCTOR.x + "%");
@@ -1348,7 +1410,7 @@ function programarRecalculo() {
    ============================================================================ */
 
 function precargarFondos() {
-  const nombres = Array.from(new Set([RUTAS.fondoInicial, ...BOLAS]));
+  const nombres = Array.from(new Set([RUTAS.fondoInicial, ...BOLAS.map(fondoPara)]));
 
   nombres.forEach((nombre) => {
     estadoFondos.set(nombre, "cargando");
@@ -1371,14 +1433,14 @@ function precargarFondos() {
 }
 
 function aplicarFondo(nombre) {
-  const estado = estadoFondos.get(nombre);
-  // Mientras la imagen está cargando se solicita igualmente el fondo del país;
-  // si realmente falta, precargarFondos() lo sustituirá por Red al disparar
-  // el evento error. No se debe volver a Red solo por estar "cargando".
-  const destino = estado === "error" ? RUTAS.fondoInicial : nombre;
+  const solicitado = fondoPara(nombre);
+  const estado = estadoFondos.get(solicitado);
+  // Si la bola no tiene fondo propio, fondoPara() ya devuelve el inicial.
+  // Si el archivo existe pero falla, se sustituye por Red al disparar error.
+  const destino = estado === "error" ? RUTAS.fondoInicial : solicitado;
 
-  if (nombreFondoSolicitado === nombre && nombreFondoActual === destino) return;
-  nombreFondoSolicitado = nombre;
+  if (nombreFondoSolicitado === solicitado && nombreFondoActual === destino) return;
+  nombreFondoSolicitado = solicitado;
   if (nombreFondoActual === destino) return;
 
   const oculta = capasFondo[1 - capaFondoActiva];
@@ -1496,9 +1558,18 @@ function actualizarTarjeta(nombre) {
   tarjetaDetalle.textContent = detalle ? "✦ " + detalle : "";
   tarjetaDetalle.hidden = !detalle;
 
-  tarjetaIcono.style.visibility = "visible";
-  tarjetaIcono.src = RUTAS.bolas + "/" + encodeURIComponent(nombre) + ".png";
-  tarjetaIcono.alt = info.nombre || nombre;
+  if (BOLAS_SIN_IMAGEN.has(nombre)) {
+    // Sin archivo propio: no se pide la imagen y se usa el respaldo CSS.
+    tarjetaIcono.removeAttribute("src");
+    tarjetaIcono.alt = "";
+    tarjetaIcono.style.visibility = "hidden";
+    tarjetaFigura.classList.add("sin-imagen");
+  } else {
+    tarjetaIcono.style.visibility = "visible";
+    tarjetaFigura.classList.remove("sin-imagen");
+    tarjetaIcono.src = rutaBola(nombre);
+    tarjetaIcono.alt = info.nombre || nombre;
+  }
 }
 
 function mostrarTarjeta(nombre) {
@@ -1837,6 +1908,17 @@ function posicionParaDeseo(semilla) {
     radio: ((diametroPctAncho / 100) * geo.W) / 2 + tamEstrella
   }));
 
+  // Zona real que ocupa el video del jingle: la misma caja que el pergamino
+  // estático, por lo que se mide en pantalla y no con porcentajes fijos.
+  const appRect = app.getBoundingClientRect();
+  const videoRect = video.getBoundingClientRect();
+  const zonaVideo = {
+    x: videoRect.left - appRect.left,
+    y: videoRect.top - appRect.top,
+    ancho: videoRect.width,
+    alto: videoRect.height
+  };
+
   deseos.forEach((d) => {
     if (typeof d.x === "number" && typeof d.y === "number") {
       ocupados.push({
@@ -1860,8 +1942,8 @@ function posicionParaDeseo(semilla) {
 
     if (!puntoEnPoligono(x, y, poligono)) continue;
 
-    // Evitar la zona del video del jingle (parte superior central).
-    if (x > geo.W * 0.27 && x < geo.W * 0.73 && y < geo.H * 0.47) continue;
+    // Evitar la zona del video del jingle (columna derecha).
+    if (distanciaPuntoRect(x, y, zonaVideo) < tamEstrella) continue;
 
     let dentro = true;
     for (let i = 0, j = poligono.length - 1; i < poligono.length; j = i++) {
@@ -2199,10 +2281,6 @@ function iniciar() {
   staticJingleRed.src = RUTAS.jingles + "/" + RUTAS.fondoInicial + ".png"; // Jingles/Red.png fijo
   staticJingleRed.classList.remove("fade-out"); // Asegurarse de que sea visible por defecto
 
-  tooltip.style.opacity = 0;
-  tooltip.style.visibility = "hidden";
-  tooltip.style.transform = "translate(-50%, -100%)"; // Posición inicial arriba
-
   iniciarFondo();
   precargarFondos();
   aplicarVariablesDeZona(geo);
@@ -2215,6 +2293,7 @@ function iniciar() {
   // Tarjeta: si falta la imagen de una bola, se oculta el icono.
   tarjetaIcono.addEventListener("error", () => {
     tarjetaIcono.style.visibility = "hidden";
+    tarjetaFigura.classList.add("sin-imagen");
   });
 
   // Detección unificada de ratón y dedo.

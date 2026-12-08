@@ -1,6 +1,6 @@
 # Árbol de Navidad interactivo
 
-Aplicación web contenida en un único archivo `index.html`, desarrollada con HTML5, CSS3 y JavaScript puro. La interfaz está en español y presenta un árbol navideño interactivo con bolas asociadas a distintos países, fondos personalizados, jingles y tarjetas informativas con efecto glassmorphism.
+Aplicación web contenida en un único archivo `index.html`, desarrollada con HTML5, CSS3 y JavaScript puro. La interfaz está en español y presenta un árbol navideño interactivo con bolas dedicadas a familiares y amigos, fondos personalizados, jingles y tarjetas informativas con efecto glassmorphism.
 
 Incluye además el modo **Deseo secreto**: un pequeño botón permite pedir un deseo y convertirlo en una estrella persistente dentro del árbol.
 
@@ -9,13 +9,14 @@ Incluye además el modo **Deseo secreto**: un pequeño botón permite pedir un d
 
 ## Características
 
-- 24 bolas (países y proyecto) colocadas automáticamente sobre el árbol.
-- Fondo, tarjeta informativa y jingle propios para cada bola.
+- 16 bolas (familia y amigos) colocadas automáticamente sobre el árbol.
+- Fondo, jingle y tarjeta informativa propios para cada bola, con respaldos si falta algún archivo.
 - Efecto de fundido entre fondos y tarjetas con `backdrop-filter`.
 - Compatible con ratón y pantallas táctiles.
 - Toque breve en móvil: el pergamino aparece al tocar y el jingle suena al levantar el dedo.
 - Modo **Deseo secreto** con estrellas persistentes guardadas en el navegador.
-- Interfaz accesible: diálogo con foco atrapado, cierre con `Escape` y respeto a `prefers-reduced-motion`.
+- Interfaz accesible: bolas navegables con `Tab` y activables con `Enter`/`Espacio`, diálogo con foco atrapado, cierre con `Escape` y respeto a `prefers-reduced-motion`.
+- Imágenes de bolas optimizadas (512 × 512 px, ~1,4 MB en total).
 
 ## Estructura de carpetas
 
@@ -24,19 +25,20 @@ Incluye además el modo **Deseo secreto**: un pequeño botón permite pedir un d
 ├── index.html      # Toda la aplicación: CSS, HTML y JavaScript
 ├── README.md
 ├── LICENSE
-├── Bolas/          # Imágenes PNG de las bolas (Arg.png, Col.png, …)
-├── Fondos/         # Fondos PNG de cada país (Arg.png, Col.png, …)
+├── Bolas/          # Imágenes PNG de las bolas (Fam.png, Ali.png, …)
+│   └── _originales/  # Copias de seguridad; no se usan en la aplicación
+├── Fondos/         # Fondos PNG (Red.png, arbol.png, San Vicente.png, …)
 └── Jingles/        # Videos MP4 de cada jingle y Jingles/Red.png
 ```
 
-Los archivos que no estén incluidos en la lista `BOLAS` se ignoran. La bola `Red` representa el proyecto y se usa como escenario inicial.
+Los archivos que no estén incluidos en la lista `BOLAS` se ignoran. La bola `Red` representa a la familia y se usa como escenario inicial.
 
 ## Funcionamiento
 
 ### Escena inicial
 
 - El fondo inicial es `Fondos/Red.png`.
-- La imagen `Jingles/Red.png` se muestra como elemento fijo independiente en la parte superior.
+- La imagen `Jingles/Red.png` se muestra como elemento fijo independiente en el extremo derecho.
 - Las bolas se colocan aleatoriamente sobre el árbol con el mismo diámetro.
 - El algoritmo evita superposiciones, la zona de la estrella, los bordes del árbol y la zona reservada inferior derecha.
 - El tamaño y la distribución se recalculan al cambiar el tamaño u orientación de la ventana.
@@ -48,10 +50,10 @@ Los archivos que no estén incluidos en la lista `BOLAS` se ignoran. La bola `Re
   - Se cambia suavemente el fondo al archivo correspondiente de `Fondos/`.
   - Se carga y reproduce el jingle correspondiente de `Jingles/`.
   - Se oculta gradualmente `Jingles/Red.png`.
-  - Se muestra el video del jingle en la parte superior.
+  - Se muestra el video del jingle en el extremo derecho, en la misma caja que el pergamino estático.
   - Se resalta la bola activa.
-  - Aparece el tooltip **“Pulse para escuchar o detener el jingle”**.
-  - Aparece la tarjeta informativa del país.
+  - Aparece el tooltip **“Elige esta bola para escuchar el jingle”**.
+  - Aparece la tarjeta informativa de la bola.
 - Al salir de todas las bolas, el jingle se detiene y la escena vuelve al estado inicial tras un margen de 500 ms.
 - El audio nunca se reproduce automáticamente al cargar la página: necesita una interacción del usuario.
 
@@ -62,6 +64,101 @@ Los archivos que no estén incluidos en la lista `BOLAS` se ignoran. La bola `Re
 - Se usa `click` como respaldo para navegadores que no entregan `pointerup` de forma fiable.
 - `pointerleave` se ignora en táctil: se dispara al levantar el dedo y no debe detener el jingle recién activado.
 - Un toque en una zona vacía restablece la escena.
+
+## Bolas, fondos y tarjetas
+
+### Lista de bolas (`BOLAS`)
+
+La aplicación no puede listar automáticamente el contenido de una carpeta desde el navegador. Por eso, la lista se encuentra al comienzo del JavaScript de `index.html`, en la constante `BOLAS`:
+
+```js
+const BOLAS = [
+  "Fam", "Ali", "Ant", "Car", "Cis", "Cla",
+  "Dan", "Edg", "Eli", "Fel", "Ger", "Lil", "Mar", "Red", "Ros", "Tom"
+];
+```
+
+Para añadir una bola nueva, por ejemplo `Nueva`, deben existir estos archivos:
+
+```text
+Bolas/Nueva.png
+Fondos/Nueva.png
+Jingles/Nueva.mp4
+```
+
+Después se añade el nombre a `BOLAS`:
+
+```js
+const BOLAS = ["Red", "Fam", "Nueva"];
+```
+
+El nombre debe coincidir exactamente con los nombres de archivo, incluyendo mayúsculas y minúsculas.
+
+### Fondos con nombre distinto (`FONDOS_POR_BOLA`)
+
+Algunas bolas usan un fondo cuyo archivo no coincide con su nombre:
+
+```js
+const FONDOS_POR_BOLA = {
+  Fam: "arbol",
+  Cis: "San Vicente",
+  Ros: RUTAS.fondoInicial
+};
+```
+
+El resto usa `Fondos/<nombre de la bola>.png`. Si añades `Fondos/Fam.png`, `Fondos/Cis.png` o `Fondos/Ros.png`, elimina su entrada de este objeto.
+
+### Bolas sin imagen (`BOLAS_SIN_IMAGEN`)
+
+La bola `Red` no usa `Bolas/Red.png`: se dibuja con el círculo de respaldo del CSS (`.bola.sin-imagen`). Está declarada en `BOLAS_SIN_IMAGEN`:
+
+```js
+const BOLAS_SIN_IMAGEN = new Set(["Red"]);
+```
+
+Si añades `Bolas/Red.png`, quita `"Red"` de ese set. Lo mismo ocurre con el icono de su tarjeta.
+
+### Textos de las tarjetas (`PAISES`)
+
+La información de las tarjetas se configura en el objeto `PAISES` (el nombre es histórico), dentro de `index.html`:
+
+```js
+const PAISES = {
+  Fam: {
+    nombre: "Familia",
+    frase: "Una esfera navideña que reúne a toda la Familia.",
+    detalle: "Esfera de la familia"
+  }
+};
+```
+
+Si una bola está incluida en `BOLAS` pero no tiene una entrada en `PAISES`, la tarjeta mostrará únicamente el nombre de la bola.
+
+El icono de la tarjeta usa el mismo PNG que la bola. Si la imagen no existe, se oculta y se muestra el círculo de respaldo.
+
+## Imágenes de las bolas
+
+Las 15 imágenes de `Bolas/` están preparadas para la web:
+
+- **512 × 512 px** y paleta de **256 colores**, lo que reduce el conjunto de ~18 MB a ~1,4 MB.
+- Las bolas `Fam`, `Ali`, `Car`, `Cis`, `Dan`, `Edg`, `Eli`, `Lil`, `Mar`, `Ros` y `Tom` tienen el fondo blanco recortado con canal alfa, para que se integren en el árbol sin marco.
+- Las bolas `Ant`, `Cla`, `Ger` y `Fel` ya tenían un fondo oscuro que ocupa todo el círculo, por lo que no necesitan transparencia.
+
+### Caché (`VERSION_BOLAS`)
+
+Las imágenes se solicitan con un parámetro de versión:
+
+```js
+const VERSION_BOLAS = "2026-12-07b";
+```
+
+Al reemplazar o retocar un PNG de `Bolas/`, sube `VERSION_BOLAS` (por ejemplo a `"2026-12-08"`) para que los navegadores descarguen la versión nueva al recargar.
+
+### Copias de seguridad
+
+`Bolas/_originales/` guarda los archivos originales antes de recortar el fondo y de optimizarlos. Esa carpeta no se usa en la aplicación. Ten en cuenta que las 11 bolas recortadas allí conservan el fondo blanco original: si las restauras, volverá el marco.
+
+Si prefieres no publicar esas copias en GitHub, añade `Bolas/_originales/` a tu `.gitignore`; la aplicación funciona igual sin esa carpeta.
 
 ## Modo Deseo secreto
 
@@ -96,50 +193,6 @@ Cada deseo guarda `texto`, `fecha` y su posición `x`/`y` en porcentaje, de modo
 
 > **Importante:** los deseos son locales a cada navegador y dispositivo. No se comparten entre visitantes ni se envían a ningún servidor. Si se borran los datos del sitio o se navega en modo privado, los deseos desaparecen. Para un árbol compartido haría falta un backend o un almacenamiento común.
 
-## Cómo actualizar la lista de bolas
-
-La aplicación no puede listar automáticamente el contenido de una carpeta desde el navegador. Por eso, la lista se encuentra al comienzo del JavaScript de `index.html`, en la constante `BOLAS`:
-
-```js
-const BOLAS = [
-  "Red", "Col", "Ven", "Arg", "Bol", "Chi", "Cub", "Ecu", "Esp", "Gua",
-  "Hon", "Mex", "PAN", "Par", "PRi", "RDo", "Sal", "Uru", "Usa", "Vie",
-  "Bra", "Nic", "Per", "Cos"
-];
-```
-
-Para añadir una bola nueva, por ejemplo `Chile2`, deben existir estos archivos:
-
-```text
-Bolas/Chile2.png
-Fondos/Chile2.png
-Jingles/Chile2.mp4
-```
-
-Después se añade el nombre a `BOLAS`:
-
-```js
-const BOLAS = ["Red", "Col", "Chile2"];
-```
-
-El nombre debe coincidir exactamente con los nombres de archivo, incluyendo mayúsculas y minúsculas.
-
-## Información de los países
-
-La información de las tarjetas se configura en el objeto `PAISES`, dentro de `index.html`:
-
-```js
-const PAISES = {
-  Col: {
-    nombre: "Colombia",
-    frase: "La Navidad empieza con el Día de las Velitas.",
-    detalle: "Día de las Velitas"
-  }
-};
-```
-
-Si una bola está incluida en `BOLAS` pero no tiene una entrada en `PAISES`, la tarjeta mostrará únicamente el nombre de la bola.
-
 ## Constantes de configuración visual
 
 Las principales zonas configurables están al comienzo del JavaScript de `index.html`. Sus coordenadas son porcentajes del escenario o de la imagen de fondo, según se indica.
@@ -170,15 +223,18 @@ const ESTRELLA = { x: 18, y: 8.2, radio: 7.5 };
 
 ### Video del jingle
 
-`ZONA_VIDEO` controla la posición y el ancho del video que aparece al seleccionar una bola:
+El video ocupa exactamente la misma caja que el pergamino estático `Jingles/Red.png`: misma separación superior y derecha y el mismo ancho, `min(250px, 50 % del escenario)`. Así, al pasar del pergamino estático al video, el contenido no cambia de tamaño ni de posición. Se controla desde el CSS de `#videoJingle`, igual que `#staticJingleRed`:
 
-```js
-const ZONA_VIDEO = {
-  x: 30,
-  y: 5,
-  ancho: 40
-};
+```css
+#videoJingle {
+  top: var(--rg-top, 10px);
+  right: max(calc(var(--u, 5px) * 4), env(safe-area-inset-right, 0px));
+  width: min(250px, calc(var(--u, 5px) * 50));
+  aspect-ratio: 9 / 16;
+}
 ```
+
+La zona que evitan las estrellas de deseos se mide con `getBoundingClientRect()` del propio video, no con una constante aparte.
 
 ### Tarjeta glassmorphism
 
@@ -288,6 +344,8 @@ El proyecto se publica desde la rama `main`:
 
 GitHub Pages puede mantener el HTML en caché hasta 10 minutos (`Cache-Control: max-age=600`). Si no ves los cambios, recarga con `Ctrl+F5` o abre la URL con un parámetro nuevo, por ejemplo `?v=2`.
 
+Las imágenes de `Bolas/` llevan su propio `?v=` (`VERSION_BOLAS`), así que al reemplazarlas solo hace falta subir esa constante; no dependen de la caché del HTML.
+
 ## Compatibilidad
 
 - Navegadores modernos con soporte para HTML5, CSS3, video MP4 y Pointer Events.
@@ -300,7 +358,7 @@ GitHub Pages puede mantener el HTML en caché hasta 10 minutos (`Cache-Control: 
 
 ### No aparece un fondo
 
-Comprueba que el archivo exista en `Fondos/` y que su nombre coincida exactamente con el valor de `BOLAS`.
+Comprueba que el archivo exista en `Fondos/` y que su nombre coincida exactamente con el valor de `BOLAS` o con la entrada de `FONDOS_POR_BOLA`. Las bolas `Fam`, `Cis` y `Ros` usan fondos propios: `Fam → arbol`, `Cis → San Vicente` y `Ros → Red`. Si añades `Fondos/Fam.png`, `Fondos/Cis.png` o `Fondos/Ros.png`, elimina su entrada de ese objeto.
 
 ### No aparece un jingle
 
@@ -309,6 +367,10 @@ Comprueba que exista el archivo correspondiente en `Jingles/` y que sea un video
 ### El navegador no reproduce el audio
 
 El audio solo se inicia tras una interacción del usuario. En móvil, toca una bola y levanta el dedo; si el navegador bloquea el primer intento, vuelve a tocar la bola.
+
+### Una bola muestra un marco blanco
+
+El PNG tiene un fondo blanco opaco. Usa una imagen con transparencia o recórtale el fondo; después sube `VERSION_BOLAS` para que el navegador no siga mostrando la copia anterior en caché.
 
 ### Las bolas no coinciden con el árbol
 
@@ -320,7 +382,7 @@ Aumenta el valor `radio` de `ESTRELLA`.
 
 ### El video o la zona reservada están mal ubicados
 
-Ajusta `ZONA_VIDEO` o `ZONA_REPRODUCTOR`, según corresponda.
+Ajusta los estilos de `#videoJingle` y `#staticJingleRed`, o `ZONA_REPRODUCTOR`, según corresponda.
 
 ### La tarjeta está mal ubicada
 
@@ -339,6 +401,8 @@ Las estrellas se colocan evitando las bolas existentes. Si cambias mucho `ZONA_A
 ### Los cambios publicados no aparecen
 
 GitHub Pages cachea el HTML hasta 10 minutos. Fuerza la recarga o usa una URL con un parámetro nuevo.
+
+Para las imágenes de `Bolas/`, sube `VERSION_BOLAS` (por ejemplo a `"2026-12-08"`) y recarga.
 
 ## Tecnologías utilizadas
 
